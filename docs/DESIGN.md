@@ -424,7 +424,7 @@ the program that made them, so they are taken off on the way out (`pointer::off`
 started with `--try` has no guard, and leaves the pointer alone.
 
 **Gliding** needs such a window after all (`core/glide.rs` for the motion, `Layer` for the window), but only while the mouse moves. Then the pointer
-of Windows is a dot, and ours comes after it on a spring. When the spring is at rest in the same place, the pointer of Windows is the whole one
+of Windows is an empty picture, and ours comes after it on a spring. When the spring is at rest in the same place, the pointer of Windows is the whole one
 again and the window goes. So whatever the window cannot do matters only for a moment: it is a frame late, and it is below Start
 and all else Windows keeps in higher layers (`indicator::layer`), where the exact pointer is used. To change one pointer takes about 0.1 ms, all of
 them 2 to 3. So the one that is seen is changed at once, and the others one with each frame.

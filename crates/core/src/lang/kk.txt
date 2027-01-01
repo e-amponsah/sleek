@@ -444,7 +444,6 @@ Style = Стиль
 Colour = Түс
 High contrast = Жоғары контраст
 Movement = Қозғалыс түрі
-When gliding, a dot shows where a click lands = Сырғығанда нүкте шерту орнын көрсетеді
 Exact = Дәл
 Gliding = Сырғымалы
 Softness = Жұмсақтық

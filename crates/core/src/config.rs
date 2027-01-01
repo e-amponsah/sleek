@@ -152,7 +152,7 @@ choice!(
     PointerColour { Auto, Light, Dark, Accent }
 );
 choice!(
-    /// `Exact` is where the mouse is, always. `Glide` comes softly after it, and a dot is where the mouse is.
+    /// `Exact` is where the mouse is, always. `Glide` comes softly after it.
     PointerMotion { Exact, Glide }
 );
 choice!(

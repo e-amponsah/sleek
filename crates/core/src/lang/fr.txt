@@ -445,7 +445,6 @@ Style = Style
 Colour = Couleur
 High contrast = Contraste élevé
 Movement = Déplacement
-When gliding, a dot shows where a click lands = En glissant, un point montre où le clic arrive
 Exact = Exact
 Gliding = Glissant
 Softness = Souplesse

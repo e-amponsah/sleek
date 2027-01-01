@@ -448,7 +448,6 @@ Style = النمط
 Colour = اللون
 High contrast = تباين عالٍ
 Movement = الحركة
-When gliding, a dot shows where a click lands = عند الانزلاق تُظهر نقطة موضع النقر
 Exact = دقيقة
 Gliding = انزلاقية
 Softness = النعومة

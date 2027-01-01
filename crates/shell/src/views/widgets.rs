@@ -43,7 +43,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
             Island::Network => (340.0, PAD * 2.0 + 30.0 + 150.0 + 66.0),
             Island::Disk => (330.0, PAD * 2.0 + 34.0 + st.stats.disks.len().max(1) as f32 * 72.0 + 40.0),
             Island::Ai => (404.0, (PAD * 2.0 + 34.0 + if plans(st).next().is_none() { 210.0 } else { plans_height(st) }).min(max)),
-            Island::Github => (400.0, 260.0),
+            Island::Github => (400.0, PAD * 2.0 + GITHUB.0 + GITHUB.1 + GITHUB.2 + GITHUB.3),
             Island::ScreenTime => (350.0, PAD * 2.0 + 40.0 + 60.0 + 118.0 + 8.0 + 6.0 * 38.0),
             Island::Wallpaper => (440.0, 460.0f32.min(max)),
             Island::Tray => super::quick::tray_size(st, ctx),
@@ -578,42 +578,80 @@ fn plan(ui: &mut Ui, r: Rect, p: &Plan) {
     }
 }
 
+const WEEKS: i64 = 24;
+/// The panel of GitHub, from top to bottom: who, the numbers, the months, and a square for every day.
+const GITHUB: (f32, f32, f32, f32) = (48.0, 70.0, 18.0, 109.0);
 fn github(ui: &mut Ui, mut a: Rect) {
     let (st, c) = (ui.st, ui.c);
     let user = &st.cfg.feeds.github;
-    let profile = Act::Url(format!("https://github.com/{user}"));
-    if !user.is_empty() {
-        // Also the way to see whether the name is right, as long as there is nothing else.
-        let w = ui.p.measure(user, 12.5, 400) + 16.0;
-        ui.spot(rect(a.right() + 8.0 - w, a.y, w, 24.0), tr("Open profile"), 8.0, profile.clone());
-    }
-    title(ui, &mut a, "GitHub", user);
+    let at = format!("https://github.com/{user}");
+    let profile = Act::Url(at.clone());
     if user.is_empty() || st.github.is_empty() {
-        ui.empty(rect(a.x, a.y, a.w, a.h - 46.0), g::CODE, if user.is_empty() { tr("Whose contributions?") } else { tr("Nothing to show yet") }, tr("Enter a user name in settings"));
+        if !user.is_empty() {
+            // The way to see whether the name is right.
+            let w = ui.p.measure(user, 12.5, 400) + 16.0;
+            ui.spot(rect(a.right() + 8.0 - w, a.y, w, 24.0), tr("Open profile"), 8.0, profile);
+        }
+        title(ui, &mut a, "GitHub", user);
+        let r = rect(a.x, a.y, a.w, a.h - 46.0);
+        ui.empty(r, ' ', if user.is_empty() { tr("Whose contributions?") } else { tr("Nothing to show yet") }, tr("Enter a user name in settings"));
+        let m = r.center(40.0, 78.0);
+        super::marks::draw(ui.p, "GitHub", rect(m.x, m.y - 16.0, 40.0, 40.0), c.dim);
         ui.button(a.cut_bottom(36.0), None, tr("Open settings"), Kind::Normal, Act::Open(What::Settings(Page::Feeds)));
         return;
     }
+    let mut h = a.cut_top(GITHUB.0);
+    h.h = 36.0;
+    super::marks::draw(ui.p, "GitHub", h.cut_left(36.0), c.text);
+    h.cut_left(11.0);
+    ui.icon_button(h.cut_right(32.0).center(32.0, 32.0), g::WINDOW, tr("Open profile"), profile.clone());
+    ui.text(user, rect(h.x, h.y, h.w, 20.0), 15.0, 600, c.text);
+    ui.text("GitHub", rect(h.x, h.y + 20.0, h.w, 16.0), 12.0, 400, c.dim);
+
     let today = st.today();
     let sum = |n: i64| st.github.iter().filter(|d| d.0 > today.add(-n) && d.0 <= today).map(|d| d.2 as u64).sum::<u64>();
-    let row = a.cut_top(56.0).columns(4, 8.0);
     let days = |n| plural(n, "day", "days");
-    for (r, (l, v)) in row.into_iter().zip([(tr("Today").into(), sum(1)), (days(7), sum(7)), (days(30), sum(30)), (tr("Streak").into(), streak(st, today))]) {
+    let row = a.cut_top(GITHUB.1).cut_top(GITHUB.1 - 14.0).columns(4, 8.0);
+    for (i, (r, (l, v))) in row.into_iter().zip([(tr("Today").into(), sum(1)), (days(7), sum(7)), (days(30), sum(30)), (tr("Streak").into(), streak(st, today))]).enumerate() {
         ui.card(r);
-        ui.text(&v.to_string(), rect(r.x + 11.0, r.y + 7.0, r.w - 14.0, 24.0), 18.0, 600, c.text);
+        // What goes on right now is in the colour of everything that is on.
+        let now = v > 0 && (i == 0 || i == 3);
+        ui.text(&v.to_string(), rect(r.x + 11.0, r.y + 7.0, r.w - 14.0, 24.0), 18.0, 600, if now { c.accent } else { c.text });
         ui.text(&l, rect(r.x + 11.0, r.y + 31.0, r.w - 14.0, 16.0), 11.5, 400, c.dim);
     }
-    a.cut_top(12.0);
-    let weeks = 24;
-    let first = today.week_start(st.first_day()).add(-(weeks - 1) * 7);
-    let cell = (a.w + 3.0) / weeks as f32;
-    for d in &st.github {
-        let n = d.0.days() - first.days();
-        if n >= 0 && d.0 <= today {
-            ui.p.fill(rect(a.x + (n / 7) as f32 * cell, a.y + (n % 7) as f32 * cell, cell - 3.0, cell - 3.0), 3.4, level_color(&c, d.1));
+
+    let first = today.week_start(st.first_day()).add(-(WEEKS - 1) * 7);
+    let cell = (a.w + 3.0) / WEEKS as f32;
+    let months = a.cut_top(GITHUB.2);
+    let mut free = months.x;
+    for w in 0..WEEKS {
+        // Where the first of a month is, its name begins, unless the one before still goes on there.
+        let Some(d) = (0..7).map(|i| first.add(w * 7 + i)).find(|d| d.d == 1 && *d <= today) else { continue };
+        let (x, name) = (months.x + w as f32 * cell, smooth_core::i18n::capital(smooth_core::i18n::month(d.m)));
+        let long = ui.p.measure(&name, 11.0, 400) + 2.0;
+        if x >= free && x + long <= months.right() + 2.0 {
+            ui.text(&name, rect(x, months.y, long, 14.0), 11.0, 400, c.faint);
+            free = x + long + 6.0;
         }
     }
-    let area = rect(a.x, a.y, a.w, 7.0 * cell);
-    ui.spot(area, tr("Open profile"), 6.0, profile).glow = None;
+    ui.spot(rect(a.x, a.y, a.w, 7.0 * cell), tr("Open profile"), 6.0, profile).glow = None;
+    for (d, level, many) in &st.github {
+        let n = d.days() - first.days();
+        if n < 0 || *d > today {
+            continue;
+        }
+        let r = rect(a.x + (n / 7) as f32 * cell, a.y + (n % 7) as f32 * cell, cell - 3.0, cell - 3.0);
+        ui.p.fill(r, 3.4, level_color(&c, *level));
+        if *d == today {
+            ui.p.stroke(r.inset(-1.5, -1.5), 4.9, 1.2, c.text.alpha(0.7));
+        }
+        if *many > 0 {
+            // That day on the profile.
+            let day = format!("{:04}-{:02}-{:02}", d.y, d.m, d.d);
+            let says = pair(st.long_date(*d), many.to_string());
+            ui.spot(r, &says, 3.4, Act::Url(format!("{at}?tab=overview&from={day}&to={day}"))).tip = Some(says.clone());
+        }
+    }
 }
 fn streak(st: &State, today: Date) -> u64 {
     let n = |d: Date| st.github.iter().find(|x| x.0 == d).map_or(0, |x| x.2);

@@ -445,7 +445,6 @@ Style = Stils
 Colour = Krāsa
 High contrast = Augsts kontrasts
 Movement = Kustības veids
-When gliding, a dot shows where a click lands = Slīdot punkts rāda, kur trāpīs klikšķis
 Exact = Precīza
 Gliding = Slīdoša
 Softness = Maigums

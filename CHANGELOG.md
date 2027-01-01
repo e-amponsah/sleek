@@ -9,10 +9,12 @@ those who use Smooth: what they will notice, in plain words.
 
 - A mouse pointer of Sleek's own, in every program: solid, glass or high contrast, in any size, and light, dark or in your accent
   colour. Switch it on under Settings → Mouse pointer. Its shapes come from Glide by fr4gout.
-- The pointer can glide softly after the mouse, while a dot shows exactly where a click lands. How softly is up to you.
+- The pointer can glide softly after the mouse. How softly is up to you.
 - If you like: a ring where you click, arrows that show which way you scroll. Shake the mouse and the pointer grows, so you find it again.
 - Sleek has a logo of its own: two blocks, white and amber on graphite. Where no colour comes from your wallpaper, from Windows or
   from you, amber is now the colour of Sleek.
+- The GitHub island has the mark of GitHub, which lights up with your first contribution of the day. Its panel names the months, and
+  tells how much you did on a day when you point at it. Click the day to see it on GitHub.
 
 ### Better
 

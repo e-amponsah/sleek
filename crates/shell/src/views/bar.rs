@@ -902,7 +902,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         Island::Github if f.down => {
             let (today, week) = week(st, day);
             f.gap(3.0);
-            f.icon(g::CODE, 14.0, c.dim);
+            f.add(18.0, |ui, r| super::marks::draw(ui.p, "GitHub", r.center(17.0, 17.0), if today > 0 { c.text } else { c.dim }));
             f.gap(2.0);
             f.text(&today.to_string(), 13.0, 600, c.text);
             f.gap(4.0);
@@ -915,7 +915,8 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         }
         Island::Github => {
             let (today, week) = week(st, day);
-            f.icon(g::CODE, 14.0, c.dim);
+            // It lights up with the first contribution of the day.
+            f.add(18.0, |ui, r| super::marks::draw(ui.p, "GitHub", r.center(18.0, 18.0), if today > 0 { c.text } else { c.dim }));
             f.gap(8.0);
             f.text(&today.to_string(), 13.0, 600, c.text);
             f.gap(5.0);

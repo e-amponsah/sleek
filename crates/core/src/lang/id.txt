@@ -442,7 +442,6 @@ Style = Gaya
 Colour = Warna
 High contrast = Kontras tinggi
 Movement = Pergerakan
-When gliding, a dot shows where a click lands = Saat meluncur, titik menunjukkan letak klik
 Exact = Tepat
 Gliding = Meluncur
 Softness = Kelembutan

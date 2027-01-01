@@ -24,8 +24,8 @@ pub enum Shape {
     Cross,
     Help,
     Up,
-    /// Not one of Windows: where a click lands, while the shape itself glides behind.
-    Dot,
+    /// Not one of Windows: nothing at all, while the shape itself glides in a window.
+    Unseen,
 }
 impl Shape {
     pub const ALL: [Shape; 14] = {
@@ -49,7 +49,7 @@ impl Shape {
             Shape::Hand => 32649,
             Shape::Starting => 32650,
             Shape::Help => 32651,
-            Shape::Dot => 0,
+            Shape::Unseen => 0,
         }
     }
     pub fn moves(self) -> bool {
@@ -163,7 +163,7 @@ fn parts(shape: Shape, t: f32, unit: f32) -> (Vec<Part>, Vec<Part>) {
         Shape::Cross => vec![Part::Line(vec![(0.0, -12.0), (0.0, 12.0)], hair(2.4)), Part::Line(vec![(-12.0, 0.0), (12.0, 0.0)], hair(2.4))],
         Shape::Help => vec![area(ARROW), Part::Line(arc((28.0, 8.0), 4.0, 0.0, TAU), 8.0)],
         Shape::Up => vec![area(UP)],
-        Shape::Dot => vec![Part::Line(vec![(0.0, 0.0); 2], 4.6)],
+        Shape::Unseen => vec![],
     };
     let marks = match shape {
         Shape::Help => {
@@ -445,6 +445,12 @@ mod tests {
                     assert!(p.bgra.chunks(4).filter(|px| differs(px)).count() > 45, "{style:?} {body:06x} on {back}");
                 }
             }
+        }
+    }
+    #[test]
+    fn the_unseen_one_is_empty() {
+        for style in STYLES {
+            assert!(draw(Shape::Unseen, &look(*style, 0xffffff), 1.5, 0.0).bgra.iter().all(|b| *b == 0), "{style:?}");
         }
     }
     #[test]

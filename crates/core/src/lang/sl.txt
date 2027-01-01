@@ -445,7 +445,6 @@ Style = Slog
 Colour = Barva
 High contrast = Visok kontrast
 Movement = Način gibanja
-When gliding, a dot shows where a click lands = Pri drsenju pika pokaže, kam pade klik
 Exact = Natančno
 Gliding = Drseče
 Softness = Mehkoba

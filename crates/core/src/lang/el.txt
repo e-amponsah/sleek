@@ -443,7 +443,6 @@ Style = Στιλ
 Colour = Χρώμα
 High contrast = Υψηλή αντίθεση
 Movement = Τρόπος κίνησης
-When gliding, a dot shows where a click lands = Όταν γλιστρά, μια κουκκίδα δείχνει πού θα γίνει το κλικ
 Exact = Ακριβής
 Gliding = Με ολίσθηση
 Softness = Απαλότητα

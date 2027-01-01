@@ -439,7 +439,6 @@ Style = Styl
 Colour = Barva
 High contrast = Vysoký kontrast
 Movement = Pohyb
-When gliding, a dot shows where a click lands = Při klouzání ukazuje tečka, kam dopadne kliknutí
 Exact = Přesný
 Gliding = Klouzavý
 Softness = Měkkost

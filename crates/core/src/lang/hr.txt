@@ -446,7 +446,6 @@ Style = Stil
 Colour = Boja
 High contrast = Visoki kontrast
 Movement = Kretanje
-When gliding, a dot shows where a click lands = Pri klizanju točka pokazuje gdje pada klik
 Exact = Točno
 Gliding = Klizeće
 Softness = Mekoća

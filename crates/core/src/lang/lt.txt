@@ -445,7 +445,6 @@ Style = Stilius
 Colour = Spalva
 High contrast = Didelis kontrastas
 Movement = Judėjimas
-When gliding, a dot shows where a click lands = Slystant taškas rodo, kur pataikys spustelėjimas
 Exact = Tikslus
 Gliding = Slystantis
 Softness = Švelnumas

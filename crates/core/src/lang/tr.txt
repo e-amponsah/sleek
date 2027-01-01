@@ -443,7 +443,6 @@ Style = Stil
 Colour = Renk
 High contrast = Yüksek karşıtlık
 Movement = Hareket biçimi
-When gliding, a dot shows where a click lands = Süzülürken bir nokta tıklamanın yerini gösterir
 Exact = Tam
 Gliding = Süzülen
 Softness = Yumuşaklık

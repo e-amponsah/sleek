@@ -443,7 +443,6 @@ Style = Stil
 Colour = Farve
 High contrast = Høj kontrast
 Movement = Bevægelse
-When gliding, a dot shows where a click lands = Når den glider, viser en prik, hvor et klik lander
 Exact = Præcis
 Gliding = Glidende
 Softness = Blødhed

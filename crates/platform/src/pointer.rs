@@ -1,7 +1,7 @@
 //! Our mouse pointer in place of the one of Windows. Windows shows and moves it, so it is never late and is there above everything.
 //! It stays when a program ends, so whoever puts it on has to take it off again: `off`, or `restore` from another process.
 //!
-//! When it glides, the one of Windows is a small dot while the mouse moves, and a window shows ours behind it. Once that has come to
+//! When it glides, the one of Windows is an empty picture while the mouse moves, and a window shows ours behind it. Once that has come to
 //! rest in the same place, the pointer of Windows is the whole one again and the window is gone.
 use crate::util::{self, Monitor};
 use smooth_core::glide::{cast, Cast, Effect, Glide, Mouse, Shake, Sheet};
@@ -87,9 +87,9 @@ fn scale(all: &[Monitor]) -> f32 {
 struct Set {
     look: Look,
     scale: f32,
-    /// Those that stay the same are made once. A gliding one is changed for the dot and back all the time.
+    /// Those that stay the same are made once. A gliding one is changed for nothing and back all the time.
     made: HashMap<(u32, bool), HICON>,
-    /// Whether it is the dot, by `Shape::ALL`. Nothing if it is not ours yet.
+    /// Whether it is the unseen one, by `Shape::ALL`. `None` if it is not ours yet.
     on: [Option<bool>; Shape::ALL.len()],
 }
 impl Set {
@@ -100,12 +100,12 @@ impl Set {
         unsafe { CreateIconFromResourceEx(&bytes(shape, &self.look, self.scale), false, 0x30000, 0, 0, LR_DEFAULTCOLOR) }.ok()
     }
     /// `keep` when it will be wanted again.
-    fn put(&mut self, n: usize, dot: bool, keep: bool) {
+    fn put(&mut self, n: usize, unseen: bool, keep: bool) {
         let shape = Shape::ALL[n];
-        self.on[n] = Some(dot);
-        let drawn = if dot { Shape::Dot } else { shape };
+        self.on[n] = Some(unseen);
+        let drawn = if unseen { Shape::Unseen } else { shape };
         let h = if keep && !shape.moves() {
-            let key = (drawn.id(), dot);
+            let key = (drawn.id(), unseen);
             if !self.made.contains_key(&key) {
                 let Some(h) = self.make(drawn) else { return };
                 self.made.insert(key, h);
@@ -123,8 +123,8 @@ impl Set {
         }
     }
     /// One that is not as it should be. What has to wait or to work always shows itself.
-    fn next(&self, dot: bool) -> Option<usize> {
-        (0..self.on.len()).find(|n| self.on[*n] != Some(dot && !Shape::ALL[*n].moves()))
+    fn next(&self, unseen: bool) -> Option<usize> {
+        (0..self.on.len()).find(|n| self.on[*n] != Some(unseen && !Shape::ALL[*n].moves()))
     }
 }
 impl Drop for Set {
@@ -195,8 +195,8 @@ impl Layer {
             let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8, ..Default::default() };
             let (at, size) = (POINT { x: c.x, y: c.y }, SIZE { cx: c.w as i32, cy: c.h as i32 });
             let _ = UpdateLayeredWindow(self.h, None, Some(&at), Some(&size), Some(self.dc), Some(&POINT::default()), COLORREF(0), Some(&blend), ULW_ALPHA);
-            // A menu that has opened since is above it.
-            if !self.shown || self.raised.elapsed() > Duration::from_millis(250) {
+            // A menu that has opened since is above it, and there is no other pointer to be seen.
+            if !self.shown || self.raised.elapsed() > Duration::from_millis(60) {
                 let more = if self.shown { SET_WINDOW_POS_FLAGS(0) } else { SWP_SHOWWINDOW };
                 let _ = SetWindowPos(self.h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | more);
                 (self.shown, self.raised) = (true, Instant::now());
@@ -281,7 +281,7 @@ fn real() -> (POINT, Option<usize>) {
 const LARGE: f32 = 3.0;
 /// How long one shape takes to become another, in seconds.
 const TURN: f32 = 0.07;
-/// It stays a dot for this long after it has come to rest, or every small stop would change all of them twice.
+/// It stays in the window for this long after it has come to rest, or every small stop would change all of them twice.
 const REST: Duration = Duration::from_millis(120);
 
 /// The one in the window.

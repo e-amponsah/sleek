@@ -441,7 +441,6 @@ Style = Stil
 Colour = Culoare
 High contrast = Contrast ridicat
 Movement = Deplasare
-When gliding, a dot shows where a click lands = Când alunecă, un punct arată unde ajunge clicul
 Exact = Exactă
 Gliding = Alunecătoare
 Softness = Finețe

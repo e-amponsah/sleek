@@ -444,7 +444,6 @@ Style = Tyyli
 Colour = Väri
 High contrast = Suuri kontrasti
 Movement = Liiketapa
-When gliding, a dot shows where a click lands = Liukuessa piste näyttää, mihin napsautus osuu
 Exact = Tarkka
 Gliding = Liukuva
 Softness = Pehmeys

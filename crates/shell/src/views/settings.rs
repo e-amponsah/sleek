@@ -646,7 +646,7 @@ fn pointer(l: &mut List) {
         }
         return;
     }
-    l.pick(tr("Movement"), tr("When gliding, a dot shows where a click lands"), picks!(p.motion, pointer.motion; tr("Exact") => PointerMotion::Exact, tr("Gliding") => PointerMotion::Glide));
+    l.pick(tr("Movement"), "", picks!(p.motion, pointer.motion; tr("Exact") => PointerMotion::Exact, tr("Gliding") => PointerMotion::Glide));
     if p.motion == PointerMotion::Glide {
         l.amount(tr("Softness"), &format!("{}%", p.softness), (p.softness - Pointer::SOFT_MIN) / (Pointer::SOFT_MAX - Pointer::SOFT_MIN), Slide::Softness);
     }

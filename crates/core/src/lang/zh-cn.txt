@@ -442,7 +442,6 @@ Style = 样式
 Colour = 颜色
 High contrast = 高对比度
 Movement = 移动方式
-When gliding, a dot shows where a click lands = 滑行时，圆点显示点击的位置
 Exact = 精确
 Gliding = 滑行
 Softness = 柔和度

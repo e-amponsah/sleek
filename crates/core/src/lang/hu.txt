@@ -440,7 +440,6 @@ Style = Stílus
 Colour = Szín
 High contrast = Nagy kontraszt
 Movement = Mozgásmód
-When gliding, a dot shows where a click lands = Siklás közben egy pont mutatja, hová kattint
 Exact = Pontos
 Gliding = Sikló
 Softness = Lágyság

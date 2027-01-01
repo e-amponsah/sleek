@@ -442,7 +442,6 @@ Style = スタイル
 Colour = 色
 High contrast = ハイ コントラスト
 Movement = 動き方
-When gliding, a dot shows where a click lands = 滑らかに動くときは、点がクリック位置を示します
 Exact = 正確
 Gliding = 滑らか
 Softness = やわらかさ

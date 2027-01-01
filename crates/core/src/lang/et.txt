@@ -443,7 +443,6 @@ Style = Stiil
 Colour = Värv
 High contrast = Suur kontrastsus
 Movement = Liikumisviis
-When gliding, a dot shows where a click lands = Libisemisel näitab punkt, kuhu klõps tabab
 Exact = Täpne
 Gliding = Libisev
 Softness = Pehmus

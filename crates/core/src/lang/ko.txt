@@ -441,7 +441,6 @@ Style = 스타일
 Colour = 색
 High contrast = 고대비
 Movement = 움직임 방식
-When gliding, a dot shows where a click lands = 미끄러지듯 움직일 때 점이 클릭 위치를 보여 줍니다
 Exact = 정확하게
 Gliding = 부드럽게
 Softness = 부드러움

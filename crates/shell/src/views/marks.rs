@@ -1,4 +1,4 @@
-//! Small symbols of the services with limits, in one colour. The outlines are those of Simple Icons (simpleicons.org, CC0 1.0), as points on a
+//! Small symbols of the services with limits and of GitHub, in one colour. The outlines are those of Simple Icons (simpleicons.org, CC0 1.0), as points on a
 //! grid of 240. The names and logos belong to the services.
 use crate::ui::Ui;
 use smooth_compose::Painter;
@@ -6,7 +6,7 @@ use smooth_core::color::Color;
 use smooth_core::Rect;
 
 /// Words in the name of a service, and its outlines: `x y x y;x y`.
-const MARKS: [(&str, &str); 9] = [
+const MARKS: [(&str, &str); 10] = [
     (
         "claude|anthropic",
         "47 160 94 133 95 131 94 130 11 126 5 125 0 118 1 114 5 111 95 118 96 116 93 114 44 81 24 67 20 62 18 52 25 45 36 46 93 89 94 88 94 87 79 60 58 25 55 11 63 1 67 0 77 1 81 5 \
@@ -70,6 +70,16 @@ const MARKS: [(&str, &str); 9] = [
         "168 18 168 38 149 37 135 38 120 41 112 44 97 50 89 55 54 79 38 88 18 96 0 99 0 141 19 145 36 152 53 161 79 180 95 190 103 193 119 199 126 200 141 202 166 202 166 222 239 \
          180 166 138 166 160 149 160 134 159 124 157 115 152 67 120 111 91 126 83 135 81 145 80 168 80 168 102 240 60",
     ),
+    // After Copilot, which has its name in it.
+    (
+        "github",
+        "120 3 106 4 92 6 80 10 67 15 56 22 45 29 35 38 26 48 19 59 12 70 7 83 3 95 1 109 0 123 1 134 2 145 5 156 8 166 12 176 17 185 23 194 30 202 37 210 45 \
+         217 53 223 62 228 72 233 82 237 90 231 90 224 90 211 73 212 61 208 54 202 51 197 50 195 41 181 36 177 33 171 37 170 51 176 56 182 65 192 74 195 84 \
+         194 90 192 93 182 98 176 89 175 80 173 72 170 64 165 57 159 52 152 47 142 44 131 43 117 45 104 49 94 56 85 54 79 53 68 57 53 60 52 71 55 90 65 100 \
+         63 110 61 120 61 130 61 140 63 150 65 168 55 179 52 183 53 186 68 186 79 184 85 190 94 195 104 196 117 195 131 192 142 188 152 182 159 175 165 168 \
+         169 159 173 150 175 141 176 147 184 150 198 150 213 149 224 149 231 158 237 168 233 177 228 186 223 195 216 203 210 210 202 217 194 223 185 228 176 \
+         232 166 235 156 238 145 239 134 240 123 239 109 237 95 233 83 228 70 221 59 214 48 205 38 195 29 184 22 173 15 160 10 148 6 134 4",
+    ),
 ];
 
 pub fn known(maker: &str) -> Option<&'static str> {
@@ -108,6 +118,7 @@ mod tests {
     #[test]
     fn services_are_known_by_their_names() {
         assert!(["Claude", "OpenAI API", "GitHub Copilot", "Mistral Vibe", "DeepSeek"].iter().all(|m| known(m).is_some()));
+        assert_ne!(known("GitHub"), known("GitHub Copilot"));
         assert!(known("Budget").is_none() && known("").is_none());
     }
 }

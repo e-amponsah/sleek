@@ -448,7 +448,6 @@ Style = سبک
 Colour = رنگ
 High contrast = کنتراست بالا
 Movement = نوع حرکت
-When gliding, a dot shows where a click lands = هنگام سُر خوردن، یک نقطه محل کلیک را نشان می‌دهد
 Exact = دقیق
 Gliding = سُرخوردن
 Softness = نرمی

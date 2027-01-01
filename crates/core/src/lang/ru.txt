@@ -440,7 +440,6 @@ Style = Стиль
 Colour = Цвет
 High contrast = Высокая контрастность
 Movement = Способ движения
-When gliding, a dot shows where a click lands = При скольжении точка показывает, куда попадёт щелчок
 Exact = Точно
 Gliding = Скользя
 Softness = Мягкость

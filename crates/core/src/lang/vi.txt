@@ -444,7 +444,6 @@ Style = Kiểu
 Colour = Màu
 High contrast = Tương phản cao
 Movement = Cách di chuyển
-When gliding, a dot shows where a click lands = Khi lướt, một chấm cho biết vị trí nhấp
 Exact = Chính xác
 Gliding = Lướt
 Softness = Độ mềm

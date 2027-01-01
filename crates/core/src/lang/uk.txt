@@ -444,7 +444,6 @@ Style = Стиль
 Colour = Колір
 High contrast = Висока контрастність
 Movement = Спосіб руху
-When gliding, a dot shows where a click lands = Під час ковзання крапка показує, куди влучить клацання
 Exact = Точно
 Gliding = Ковзаючи
 Softness = М’якість

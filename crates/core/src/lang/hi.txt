@@ -439,7 +439,6 @@ Style = शैली
 Colour = रंग
 High contrast = उच्च कंट्रास्ट
 Movement = चाल
-When gliding, a dot shows where a click lands = फिसलते समय एक बिंदु दिखाता है कि क्लिक कहाँ होगा
 Exact = सटीक
 Gliding = फिसलती
 Softness = कोमलता

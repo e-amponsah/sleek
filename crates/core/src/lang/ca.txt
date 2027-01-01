@@ -447,7 +447,6 @@ Style = Estil
 Colour = Color
 High contrast = Contrast alt
 Movement = Moviment
-When gliding, a dot shows where a click lands = Quan llisca, un punt mostra on es fa el clic
 Exact = Exacte
 Gliding = Lliscant
 Softness = Suavitat

@@ -444,7 +444,6 @@ Style = Stijl
 Colour = Kleur
 High contrast = Hoog contrast
 Movement = Manier van bewegen
-When gliding, a dot shows where a click lands = Bij het glijden toont een stip waar een klik terechtkomt
 Exact = Exact
 Gliding = Glijdend
 Softness = Zachtheid
