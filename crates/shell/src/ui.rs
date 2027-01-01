@@ -244,14 +244,31 @@ pub struct Out {
     pub sprites: Vec<Sprite>,
     pub wave: Option<(Rect, Color)>,
     pub thumbs: Vec<(isize, Rect)>,
-    /// Text too long for its place: it scrolls by.
-    pub marquee: Option<(Rect, String, TextStyle)>,
-    /// A line that changes now and then, as the words of a song do: each gives way to the next.
-    pub verse: Option<(Rect, String, TextStyle)>,
+    /// Texts too long for their places: they scroll by.
+    pub marquee: Vec<Passing>,
+    /// A line that changes now and then, as the words of a song do: each gives way to the next. The
+    /// last is how many seconds it has to scroll by if it is too long, if it may.
+    pub verse: Option<(Rect, String, TextStyle, Option<f32>)>,
     /// What belongs in the middle of the scrolled part.
     pub centre: Option<Rect>,
     /// Text fields: where the text starts, how wide it is, its size.
     pub edits: Vec<(Field, Rect, f32)>,
+}
+/// A text that scrolls by in its place.
+#[derive(Clone)]
+pub struct Passing {
+    pub r: Rect,
+    pub text: String,
+    pub style: TextStyle,
+    /// How many seconds it stands still at first, and how far it goes in each after that.
+    pub pace: (f32, f32),
+}
+impl Passing {
+    /// For what stays, and for what is there only for a moment.
+    pub const CALM: (f32, f32) = (3.0, 32.0);
+    pub const BRISK: (f32, f32) = (0.6, 70.0);
+    /// More than that nobody reads on the way, and a picture of it would be too large.
+    const MOST: usize = 200;
 }
 impl Out {
     /// The same on a page of width `w` that is laid out from right to left.
@@ -264,7 +281,8 @@ impl Out {
         self.pin_cells.iter_mut().chain(&mut self.leaves).chain(&mut self.caret).chain(&mut self.centre).for_each(flip);
         self.body.iter_mut().chain(&mut self.day).chain(&mut self.ring).for_each(|b| flip(&mut b.0));
         self.wave.iter_mut().for_each(|w| flip(&mut w.0));
-        self.marquee.iter_mut().chain(&mut self.verse).for_each(|t| flip(&mut t.0));
+        self.marquee.iter_mut().for_each(|t| flip(&mut t.r));
+        self.verse.iter_mut().for_each(|t| flip(&mut t.0));
     }
 }
 
@@ -323,6 +341,18 @@ impl<'a, 'p> Ui<'a, 'p> {
     }
     pub fn text(&self, s: &str, r: Rect, size: f32, weight: u16, color: Color) {
         self.p.text(s, r, Self::style(size, weight, color, Align::Left));
+    }
+    /// Text that scrolls by if it is too long for its place. Also while energy is saved: what does not fit could not be read
+    /// otherwise, and there is a setting for it.
+    pub fn passing(&mut self, s: &str, r: Rect, size: f32, weight: u16, color: Color, pace: (f32, f32)) {
+        if !self.scrolls() || self.p.measure(s, size, weight) <= r.w {
+            return self.text(s, r, size, weight, color);
+        }
+        let text = if s.chars().count() > Passing::MOST { s.chars().take(Passing::MOST).chain(['…']).collect() } else { s.to_string() };
+        self.out.marquee.push(Passing { r, text, style: Self::style(size, weight, color, Align::Left), pace });
+    }
+    pub fn scrolls(&self) -> bool {
+        self.st.cfg.look.marquee && self.st.moves()
     }
     pub fn center(&self, s: &str, r: Rect, size: f32, weight: u16, color: Color) {
         self.p.text(s, r, Self::style(size, weight, color, Align::Center));

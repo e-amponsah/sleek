@@ -352,7 +352,8 @@ one of them at most). `core/layout.rs` places them.
   is as much room on one side as on the other, and they never lie on each other.
 - When there is not enough room, the apps take fewer places first, down to four. Then the title of the song gets shorter, if that is enough. Then islands go: those that are read before those that are clicked, and
   of these the one furthest from the pill. The pill, the apps and the clock always stay.
-- A panel that grows out of an island at an end opens towards the middle, and moves only those it touches.
+- Panels float below the bar unless *Floating panels* is switched off, so nothing on it moves when one opens. Otherwise a panel that
+  grows out of an island at an end opens towards the middle, and moves only those it touches.
 - A dragged island goes to the place that would be closest to where it is held (`drop_at`). That is worked out from the pointer alone, not from what the
   bar looks like in the meantime, or a wide island would jump to and fro.
 - Out in a corner of the screen a click means the island next to it.

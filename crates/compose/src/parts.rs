@@ -203,8 +203,10 @@ pub struct Marquee {
     _mask: Layer,
 }
 impl Marquee {
-    /// `rtl`: the text is read from right to left, so it begins there and passes the other way.
-    pub fn new(gfx: &Rc<Gfx>, r: Rect, scale: f32, text: &str, style: TextStyle, rtl: bool) -> Result<Marquee> {
+    /// `rtl`: the text is read from right to left, so it begins there and passes the other way. `rest` seconds it stands still
+    /// at first, and then it goes `speed` units in each.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(gfx: &Rc<Gfx>, r: Rect, scale: f32, text: &str, style: TextStyle, rtl: bool, (rest, speed): (f32, f32)) -> Result<Marquee> {
         let c = &gfx.compositor;
         // The edge where it begins lies before the text, so its first letter is whole at rest.
         const SOFT: f32 = 8.0;
@@ -233,7 +235,7 @@ impl Marquee {
         // Rest, pass by, rest again.
         let a = c.CreateScalarKeyFrameAnimation()?;
         let linear = c.CreateLinearEasingFunction()?;
-        let (rest, go) = (3.0, one / 32.0);
+        let go = one / speed;
         let away = -(one * scale).round();
         let (from, to) = if rtl { (away, 0.0) } else { (0.0, away) };
         a.InsertKeyFrame(0.0, from)?;
@@ -244,6 +246,14 @@ impl Marquee {
         line.brush().StartAnimation(h!("Offset.X"), &a)?;
         Ok(Marquee { visual, _text: line, _mask: mask })
     }
+}
+
+/// How long a line of a song rests, and how long it takes to pass by, with `over` units too many and the next one due after
+/// `left` seconds. It goes calmly when there is time, and its end can be seen for a moment.
+fn passes(over: f32, left: f32) -> (f32, f32) {
+    let left = left.max(0.6);
+    let rest = (left * 0.15).min(1.0);
+    (rest, (over / 32.0).min(left * 0.65))
 }
 
 /// One line of text that gives way to the next: the old one rises and fades while the new one comes up into its place.
@@ -263,15 +273,29 @@ impl Verse {
         Ok(Verse { visual, line: None, gone: None })
     }
     /// `on` and `time` are the way it moves and fades; without a spring the text is simply replaced. `rtl`: as `Painter::mirror`.
+    /// `pass`: a line too long for its place passes by once, within so many seconds, and begins at the right if `rtl` says so.
     #[allow(clippy::too_many_arguments)]
-    pub fn show(&mut self, gfx: &Rc<Gfx>, scale: f32, text: &str, style: TextStyle, rtl: bool, on: Option<Spring>, time: Duration) -> Result<()> {
+    pub fn show(&mut self, gfx: &Rc<Gfx>, scale: f32, text: &str, style: TextStyle, rtl: bool, on: Option<Spring>, time: Duration, pass: Option<f32>) -> Result<()> {
         let size = self.visual.Size()?;
         let kids = self.visual.Children()?;
         let new = gfx.layer()?;
-        new.paint(size.X / scale, size.Y / scale, scale, |p| {
+        let whole = pass.map_or(0.0, |_| gfx.shared.measure(text, style.size, style.weight, None).0.ceil() + 2.0);
+        let over = whole - size.X / scale;
+        new.paint(whole.max(size.X / scale), size.Y / scale, scale, |p| {
             p.mirror(rtl);
             p.text(text, p.area(), style)
         })?;
+        if let Some((rest, go)) = pass.filter(|_| over > 0.0).map(|s| passes(over, s)) {
+            let c = &gfx.compositor;
+            let away = -(over * scale).round();
+            let (from, to) = if rtl { (away, 0.0) } else { (0.0, away) };
+            let a = c.CreateScalarKeyFrameAnimation()?;
+            a.InsertKeyFrame(0.0, from)?;
+            a.InsertKeyFrame(rest / (rest + go), from)?;
+            a.InsertKeyFrameWithEasingFunction(1.0, to, &c.CreateLinearEasingFunction()?)?;
+            a.SetDuration(span(Duration::from_secs_f32(rest + go)))?;
+            new.visual.StartAnimation(h!("Offset.X"), &a)?;
+        }
         if let Some(old) = self.gone.take() {
             kids.Remove(&old.visual)?;
         }
@@ -386,5 +410,21 @@ impl Lens {
         a.InsertKeyFrame(1.0, k)?;
         a.SetDuration(span(time.max(Duration::from_millis(1))))?;
         self.props.StartAnimation(h!("k"), &a)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_line_has_passed_by_before_the_next_one() {
+        for left in [0.0, 0.5, 1.0, 2.5, 4.0, 10.0, 60.0] {
+            for over in [1.0, 20.0, 80.0, 300.0] {
+                let (rest, go) = passes(over, left);
+                assert!(rest > 0.0 && go > 0.0 && rest + go <= left.max(0.6) * 0.81, "{over} in {left}: {rest} {go}");
+            }
+        }
+        // With time enough it goes no faster than a title does.
+        assert_eq!(passes(64.0, 20.0), (1.0, 2.0));
     }
 }

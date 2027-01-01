@@ -813,7 +813,7 @@ pub fn view(p: &mut Painter, st: &State, ctx: Ctx, w: &What, r: Rect, scroll: f3
                 p.fill(rect(r.x + i as f32 * 5.6, r.cy() - h / 2.0, 3.4, h), 1.7, c);
             }
         }
-        for (r, t, s) in out.marquee.iter().chain(&out.verse) {
+        for (r, t, s) in out.marquee.iter().map(|m| (&m.r, &m.text, &m.style)).chain(out.verse.iter().map(|v| (&v.0, &v.1, &v.2))) {
             p.mirror(st.rtl);
             p.text(t, if st.rtl { r.mirror(p.size.0) } else { *r }, *s);
             p.mirror(false);

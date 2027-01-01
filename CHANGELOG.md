@@ -16,8 +16,9 @@ The first version of Sleek, made from Smooth 0.7.1.
 ### Better
 
 - On a nearly full bar the free space is the same on both sides of the middle islands.
-- A long title of a song gets shorter before an island has to leave the bar, and scrolls by so that
-  all of it can be read, also while Windows saves energy.
+- Panels open below the bar, and nothing on it moves for them. Settings → Bar → Floating panels brings back the old way.
+- On a full bar the pill makes do with less room before an island has to go: for a song, its words, the volume and all else it tells.
+- What does not fit there scrolls by, so that all of it can be read, also while Windows saves energy. The words of a song keep time.
 
 ### Fixed
 

@@ -468,7 +468,7 @@ pub struct Page {
     focus: Option<Frame>,
     caret: Option<Caret>,
     wave: Option<(Rect, Color, Wave)>,
-    marquee: Option<(Rect, String, Marquee)>,
+    marquee: Vec<(Rect, String, Marquee)>,
     verse: Option<(Rect, String, Verse)>,
     sprites: HashMap<String, Live>,
     /// On their way out: from where to take them, and when.
@@ -504,7 +504,7 @@ impl Page {
             focus: None,
             caret: None,
             wave: None,
-            marquee: None,
+            marquee: vec![],
             verse: None,
             sprites: HashMap::new(),
             gone: vec![],
@@ -675,29 +675,26 @@ impl Page {
                 }
             }
         }
-        match self.out.marquee.clone() {
-            Some((r, t, s)) => {
-                let r = px(r, k);
-                if self.marquee.as_ref().is_none_or(|m| m.0 != r || m.1 != t) {
-                    if let Some(m) = self.marquee.take() {
-                        self.part_out(cx, m.2.visual.cast()?, soft)?;
-                    }
-                    let m = Marquee::new(cx.gfx, r, k, &t, s, cx.st.rtl && reads_rtl(&t))?;
-                    if soft {
-                        fade(&m.visual, Some(0.0), 1.0, cx.motion.content_in(), Duration::ZERO)?;
-                    }
-                    kids.InsertAtTop(&m.visual)?;
-                    self.marquee = Some((r, t, m));
+        let passing = self.out.marquee.clone();
+        // Whoever is there already goes on from where it has got to.
+        let (stay, go): (Vec<_>, Vec<_>) = std::mem::take(&mut self.marquee).into_iter().partition(|m| passing.iter().any(|p| m.0 == px(p.r, k) && m.1 == p.text));
+        self.marquee = stay;
+        for m in go {
+            self.part_out(cx, m.2.visual.cast()?, soft)?;
+        }
+        for p in passing {
+            let r = px(p.r, k);
+            if !self.marquee.iter().any(|m| m.0 == r && m.1 == p.text) {
+                let m = Marquee::new(cx.gfx, r, k, &p.text, p.style, cx.st.rtl && reads_rtl(&p.text), p.pace)?;
+                if soft {
+                    fade(&m.visual, Some(0.0), 1.0, cx.motion.content_in(), Duration::ZERO)?;
                 }
-            }
-            None => {
-                if let Some(m) = self.marquee.take() {
-                    self.part_out(cx, m.2.visual.cast()?, soft)?;
-                }
+                kids.InsertAtTop(&m.visual)?;
+                self.marquee.push((r, p.text, m));
             }
         }
         match self.out.verse.clone() {
-            Some((r, t, s)) => {
+            Some((r, t, s, pass)) => {
                 let r = px(r, k);
                 if self.verse.as_ref().is_none_or(|v| v.0 != r) {
                     if let Some(v) = self.verse.take() {
@@ -714,7 +711,7 @@ impl Page {
                 let now = format!("{t}\n{:?}", s.color);
                 if let Some(v) = self.verse.as_mut().filter(|v| v.1 != now) {
                     let (on, time) = cx.motion.verse();
-                    v.2.show(cx.gfx, k, &t, s, cx.st.rtl, on, time)?;
+                    v.2.show(cx.gfx, k, &t, s, cx.st.rtl, on, time, pass)?;
                     v.1 = now;
                 }
             }

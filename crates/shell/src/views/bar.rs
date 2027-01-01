@@ -1181,19 +1181,12 @@ pub fn shot_place(st: &State) -> Option<Rect> {
 const KEY: f32 = 30.0;
 const COVER: f32 = 48.0;
 
-fn song(ui: &mut Ui, st: &State, t: &smooth_platform::media::Track, r: Rect) {
+fn song(ui: &mut Ui, t: &smooth_platform::media::Track, r: Rect) {
     let c = ui.c;
-    let full = ui.p.measure(&t.title, 13.0, 600);
     let (title, artist) = if t.artist.is_empty() { (r, None) } else { (rect(r.x, 6.0, r.w, 18.0), Some(rect(r.x, 23.0, r.w, 16.0))) };
-    let style = Ui::style(13.0, 600, c.text, Align::Left);
-    // Also while energy is saved: what does not fit could not be read otherwise, and there is a setting for it.
-    if full > r.w && st.cfg.look.marquee && st.moves() {
-        ui.out.marquee = Some((title, t.title.clone(), style));
-    } else {
-        ui.p.text(&t.title, title, style);
-    }
+    ui.passing(&t.title, title, 13.0, 600, c.text, Passing::CALM);
     if let Some(a) = artist {
-        ui.text(&t.artist, a, 11.5, 400, c.dim);
+        ui.passing(&t.artist, a, 11.5, 400, c.dim, Passing::CALM);
     }
 }
 
@@ -1216,11 +1209,23 @@ fn sung(ui: &mut Ui, st: &State, t: &smooth_platform::media::Track, r: Rect) {
         Some(l) => (l, song.iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(" – ")),
         None => (song[0], song[1].to_string()),
     };
-    // A long line is written smaller before it is cut short.
-    let size = [13.5, 12.5, 11.5].into_iter().find(|s| ui.p.measure(line, *s, 600) <= r.w).unwrap_or(11.5);
+    // A long line is written smaller before it is cut short, or passes by.
+    let fits = [13.5, 12.5, 11.5].into_iter().find(|s| ui.p.measure(line, *s, 600) <= r.w);
+    let pass = (ui.scrolls() && fits.is_none()).then(|| st.line_left().unwrap_or(f32::MAX).min(60.0));
+    let size = fits.unwrap_or(if pass.is_some() { 12.5 } else { 11.5 });
     let high = if below.is_empty() { r.center(r.w, 22.0) } else { rect(r.x, 5.0, r.w, 20.0) };
-    ui.out.verse = Some((high, line.into(), Ui::style(size, 600, ui.c.text, Align::Center)));
-    ui.center(&below, rect(r.x, 24.0, r.w, 15.0), 11.0, 400, ui.c.dim);
+    let low = rect(r.x, 24.0, r.w, 15.0);
+    if pass.is_some() && st.line().is_none_or(|i| st.lyrics.as_ref().and_then(|l| l.get(i)).is_none_or(|l| l.text.is_empty())) {
+        // Nobody sings: there is time to read the title again and again.
+        ui.passing(line, high, 13.0, 600, ui.c.text, Passing::CALM);
+    } else {
+        ui.out.verse = Some((high, line.into(), Ui::style(size, 600, ui.c.text, Align::Center), pass));
+    }
+    if ui.p.measure(&below, 11.0, 400) <= r.w {
+        ui.center(&below, low, 11.0, 400, ui.c.dim);
+    } else {
+        ui.passing(&below, low, 11.0, 400, ui.c.dim, Passing::CALM);
+    }
 }
 fn pill(f: &mut Flow, st: &State, ctx: Ctx) {
     let now = st.pill(ctx.monitor);
@@ -1255,7 +1260,7 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
                 f.gap(18.0);
                 f.add(8.0, |ui, r| ui.p.circle(r.cx(), r.cy(), 3.5, c.accent));
                 f.gap(9.0);
-                f.add(spare(ctx, w.min(WORDS_W), TITLE), |ui, r| ui.text(&words, r, 13.5, 600, c.text));
+                f.add(spare(ctx, w.min(WORDS_W), TITLE), |ui, r| ui.passing(&words, r, 13.5, 600, c.text, Passing::CALM));
                 f.gap(20.0);
             }
         },
@@ -1281,7 +1286,7 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
                 if n > 1 {
                     return ui.text(&title, r, 13.0, 600, if waits { c.warn } else { c.text });
                 }
-                ui.text(&title, rect(r.x, 6.0, r.w, 18.0), 13.0, 600, c.text);
+                ui.passing(&title, rect(r.x, 6.0, r.w, 18.0), 13.0, 600, c.text, Passing::CALM);
                 ui.text(doing(a.phase), rect(r.x, 23.0, r.w, 16.0), 11.5, 400, if waits { c.warn } else { c.dim });
             });
             f.gap(18.0);
@@ -1312,7 +1317,7 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
                 if singing(st) {
                     f.add(spare(ctx, LYRIC.min(ctx.w * 0.16), TITLE), |ui, r| sung(ui, st, t, r));
                 } else {
-                    f.add(shown, |ui, r| song(ui, st, t, r));
+                    f.add(shown, |ui, r| song(ui, t, r));
                 }
                 f.gap(14.0);
                 f.add(26.0, |ui, r| ui.out.wave = Some((r.center(26.0, 20.0), music_color(st))));
@@ -1324,7 +1329,7 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
             let room = width - COVER;
             let left = room - 3.0 * KEY - 14.0;
             let step = if left >= 84.0 {
-                f.add(left, |ui, r| song(ui, st, t, r));
+                f.add(left, |ui, r| song(ui, t, r));
                 f.gap(6.0);
                 KEY
             } else {
@@ -1397,8 +1402,12 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
             let w = (f.sh.measure(&n.title, 13.5, 600, None).0 + site).max(f.sh.measure(&body, 12.5, 400, None).0).clamp(150.0, 330.0).ceil() + 2.0;
             let w = spare(ctx, w, 152.0);
             f.add(w, |ui, r| {
-                ui.headline(if n.title.is_empty() { &n.app } else { &n.title }, n.source.as_deref(), rect(r.x, 11.0, r.w, 20.0), 13.5);
-                ui.text(if body.is_empty() { &n.app } else { &body }, rect(r.x, 31.0, r.w, 18.0), 12.5, 400, c.dim);
+                let (title, high) = (if n.title.is_empty() { &n.app } else { &n.title }, rect(r.x, 11.0, r.w, 20.0));
+                match &n.source {
+                    Some(s) => ui.headline(title, Some(s), high, 13.5),
+                    None => ui.passing(title, high, 13.5, 600, c.text, Passing::BRISK),
+                }
+                ui.passing(if body.is_empty() { &n.app } else { &body }, rect(r.x, 31.0, r.w, 18.0), 12.5, 400, c.dim, Passing::BRISK);
             });
             f.gap(8.0);
             if let Some(p) = file {
@@ -1490,7 +1499,7 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
             f.icon(g::CALENDAR, 15.0, c.accent);
             f.gap(10.0);
             let w = spare(ctx, f.sh.measure(&title, 13.0, 600, None).0.min(210.0).ceil() + 1.0, TITLE);
-            f.add(w, |ui, r| ui.text(&title, r, 13.0, 600, c.text));
+            f.add(w, |ui, r| ui.passing(&title, r, 13.0, 600, c.text, Passing::CALM));
             f.gap(8.0);
             f.text(&if min > 0 { tr("in {}").replace("{}", &format!("{min} {}", tr("min"))) } else { tr("now").to_string() }, 12.5, 400, c.dim);
             if let Some(link) = st.call(start) {
@@ -1646,7 +1655,7 @@ fn hint(f: &mut Flow, ctx: Ctx, glyph: char, what: &str, how: &str, wide: f32) {
     f.gap(16.0 + side);
     f.icon(glyph, 16.0, c.dim);
     f.gap(11.0);
-    f.add(w, |ui, r| ui.text(what, r, 13.5, 600, c.text));
+    f.add(w, |ui, r| ui.passing(what, r, 13.5, 600, c.text, Passing::BRISK));
     if more > 0.0 {
         f.gap(8.0);
         f.text(how, 12.5, 400, c.dim);

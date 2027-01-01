@@ -1298,6 +1298,11 @@ impl State {
     pub fn line(&self) -> Option<usize> {
         lyrics::line_at(self.lyrics.as_ref()?, self.music()?.now())
     }
+    /// How many seconds it has until the next one, if there is one.
+    pub fn line_left(&self) -> Option<f32> {
+        let now = self.music()?.now();
+        self.lyrics.as_ref()?.iter().find(|l| l.at > now).map(|l| (l.at - now) as f32)
+    }
     /// Is this a screen that tells about what is new?
     pub fn tells(&self, monitor: isize) -> bool {
         self.told_on.is_none_or(|m| m == monitor)
