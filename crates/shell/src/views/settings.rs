@@ -25,6 +25,7 @@ fn page(p: Page) -> (char, &'static str) {
     match p {
         Page::General => (g::SETTINGS, tr("General")),
         Page::Look => (g::BRUSH, tr("Appearance")),
+        Page::Pointer => (g::MOUSE, tr("Mouse pointer")),
         Page::Bar => (g::BAR, tr("Bar")),
         Page::Islands => (g::ISLANDS, tr("Islands")),
         Page::Apps => (g::APPS, tr("Apps and windows")),
@@ -363,6 +364,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "look.saving",
             "look.album_colour",
         ],
+        Page::Pointer => &["pointer.on", "pointer.style", "pointer.colour", "pointer.size"],
         Page::Bar => &[
             "bar.edge",
             "bar.all_screens",
@@ -508,6 +510,7 @@ fn page_rows(l: &mut List, p: Page) {
     match p {
         Page::General => general(l),
         Page::Look => look(l),
+        Page::Pointer => pointer(l),
         Page::Bar => bar(l),
         Page::Islands => islands(l),
         Page::Apps => apps(l),
@@ -618,6 +621,24 @@ fn look(l: &mut List) {
     l.pick(tr("Character"), "", picks!(cfg.look.style, look.style; tr("Springy") => MotionStyle::Springy, tr("Calm") => MotionStyle::Calm));
     l.pick(tr("Speed"), "", picks!(cfg.look.speed, look.speed; tr("Relaxed") => MotionSpeed::Relaxed, tr("Normal") => MotionSpeed::Normal, tr("Snappy") => MotionSpeed::Snappy));
     l.toggle(tr("Scroll long titles"), "", cfg.look.marquee, |c| c.look.marquee ^= true);
+}
+
+fn pointer(l: &mut List) {
+    let p = &l.ui.st.cfg.pointer;
+    l.toggle(tr("Mouse pointer"), tr("Replaces the one of Windows, in every program"), p.on, |c| c.pointer.on ^= true);
+    if !p.on && l.find.is_none() {
+        return;
+    }
+    l.pick(tr("Style"), "", picks!(p.style, pointer.style; tr("Solid") => PointerStyle::Solid, tr("Glass") => PointerStyle::Glass, tr("High contrast") => PointerStyle::Contrast));
+    // That one is black and white.
+    if p.style != PointerStyle::Contrast {
+        l.pick(
+            tr("Colour"),
+            "",
+            picks!(p.colour, pointer.colour; tr("Automatic") => PointerColour::Auto, tr("Light") => PointerColour::Light, tr("Dark") => PointerColour::Dark, tr("Accent") => PointerColour::Accent),
+        );
+    }
+    l.amount(tr("Size"), &format!("{}%", p.size), (p.size - Pointer::SIZE_MIN) / (Pointer::SIZE_MAX - Pointer::SIZE_MIN), Slide::PointerSize);
 }
 
 /// The choice of the screen that the rest of the page is about, if it is one alone. What is looked for is found among the

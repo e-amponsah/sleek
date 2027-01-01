@@ -955,6 +955,7 @@ impl App {
                 self.dirty |= topic::VIEW;
             }
             Slide::Tint => self.set(|c| c.look.tint = 0.3 + 0.65 * v),
+            Slide::PointerSize => self.set(|c| c.pointer.size = smooth_core::config::Pointer::size_at(v)),
             Slide::Growth => self.set(|c| c.bar.growth = ((Bar::GROWTH_MIN + (Bar::GROWTH_MAX - Bar::GROWTH_MIN) * v) * 20.0).round() / 20.0),
             Slide::Recent => self.set(|c| c.bar.recent = (Bar::RECENT_MAX as f32 * v).round() as u8),
             Slide::Shadows => self.set(|c| c.look.shadows = (v * 20.0).round() * 5.0),

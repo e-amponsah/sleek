@@ -144,6 +144,14 @@ choice!(
 );
 choice!(MotionStyle { Springy, Calm });
 choice!(
+    /// What the mouse pointer is made of. `Contrast` is black and white, as easy to see as it gets.
+    PointerStyle { Solid, Glass, Contrast }
+);
+choice!(
+    /// The colour of the mouse pointer. `Auto` is light in the dark theme and dark in the light one.
+    PointerColour { Auto, Light, Dark, Accent }
+);
+choice!(
     /// Whether to go easy on the battery: while Windows does, in any case, or never.
     Saving { Windows, Always, Never }
 );
@@ -320,6 +328,7 @@ fn known<'a, D: Deserializer<'a>, T: DeserializeOwned>(d: D) -> Result<Vec<T>, D
 pub struct Config {
     pub general: General,
     pub look: Look,
+    pub pointer: Pointer,
     pub bar: Bar,
     pub switcher: Switcher,
     pub quick: QuickCfg,
@@ -333,6 +342,44 @@ pub struct Config {
     pub feeds: Feeds,
     pub ai: Ai,
     pub tools: Tools,
+}
+
+/// The mouse pointer.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Pointer {
+    /// Whether there is one of ours. Otherwise it is the one of Windows.
+    pub on: bool,
+    pub style: PointerStyle,
+    pub colour: PointerColour,
+    /// In percent of the one of Windows.
+    pub size: f32,
+}
+impl Pointer {
+    pub const SIZE_MIN: f32 = 50.0;
+    pub const SIZE_MAX: f32 = 300.0;
+    /// The size for a place on the slider, in steps.
+    pub fn size_at(v: f32) -> f32 {
+        ((Self::SIZE_MIN + (Self::SIZE_MAX - Self::SIZE_MIN) * v) / 10.0).round() * 10.0
+    }
+    /// How it looks with that theme and accent, if it is ours.
+    pub fn look(&self, dark: bool, accent: Color) -> Option<crate::pointer::Look> {
+        let (light, black) = (crate::color::rgb(0xffffff), crate::color::rgb(0x1b1b20));
+        let body = match self.colour {
+            PointerColour::Auto if dark => light,
+            PointerColour::Auto | PointerColour::Dark => black,
+            PointerColour::Light => light,
+            PointerColour::Accent => accent,
+        };
+        // Contrast has colours of its own, so it is not painted again for another theme.
+        let body = if self.style == PointerStyle::Contrast { black } else { body };
+        self.on.then_some(crate::pointer::Look { style: self.style, body, size: self.size / 100.0 })
+    }
+}
+impl Default for Pointer {
+    fn default() -> Self {
+        Pointer { on: false, style: PointerStyle::Solid, colour: PointerColour::Auto, size: 100.0 }
+    }
 }
 
 /// Something of Windows another program can stand in for.
@@ -1373,6 +1420,7 @@ impl Config {
         let mut c = Config {
             general: section(&t, "general"),
             look: section(&t, "look"),
+            pointer: section(&t, "pointer"),
             bar: section(&t, "bar"),
             switcher: section(&t, "switcher"),
             quick: section(&t, "quick"),
@@ -1429,6 +1477,8 @@ impl Config {
         if !matches!(self.look.accent.as_str(), "" | "windows") && Color::parse(&self.look.accent).is_none() {
             self.look.accent.clear();
         }
+        let size = &mut self.pointer.size;
+        *size = if size.is_finite() { size.clamp(Pointer::SIZE_MIN, Pointer::SIZE_MAX).round() } else { 100.0 };
         self.alerts.seconds = self.alerts.seconds.clamp(2, 60);
         self.home.focus_minutes = self.home.focus_minutes.clamp(1, 240);
         self.home.break_minutes = self.home.break_minutes.clamp(0, 60);

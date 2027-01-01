@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.2.0
+
+### New
+
+- A mouse pointer of Sleek's own, in every program: solid, glass or high contrast, in any size, and light, dark or in your accent
+  colour. Switch it on under Settings → Mouse pointer. Its shapes come from Glide by fr4gout.
+
 ## 0.1.0
 
 The first version of Sleek, made from Smooth 0.7.1.

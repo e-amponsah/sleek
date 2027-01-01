@@ -33,7 +33,7 @@ const HELP: &str = "sleek [option]
   (nothing)     start, or open the settings of the running copy
   --try         start beside the Windows taskbar: nothing is hidden, no keys are taken
   --quit        end the running copy
-  --restore     bring the Windows taskbar back
+  --restore     bring the Windows taskbar and mouse pointer back
   --install     copy to your programs, with a shortcut
   --uninstall   remove that copy
   --version";
@@ -68,7 +68,10 @@ fn main() {
         "--guard" => guard::detach(arg(1).parse().unwrap_or(0)),
         "--watch" => guard::watch(arg(1).parse().unwrap_or(0)),
         "--handover" => update::hand_over(arg(1).parse().unwrap_or(0), arg(2), &args[3.min(args.len())..]),
-        "--restore" => guard::give_back(),
+        "--restore" => {
+            guard::give_back();
+            smooth_platform::pointer::restore();
+        }
         "--quit" => {
             // Come back only when it is gone, so that whatever follows can start a new one.
             if let Some(pid) = win::call(win::Call::Quit) {

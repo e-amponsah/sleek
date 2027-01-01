@@ -132,6 +132,7 @@ pub enum Menu {
 pub enum Page {
     General,
     Look,
+    Pointer,
     Bar,
     /// What the islands are and show.
     Islands,
@@ -148,8 +149,23 @@ pub enum Page {
     About,
 }
 impl Page {
-    pub const ALL: [Page; 14] =
-        [Page::General, Page::Look, Page::Bar, Page::Islands, Page::Apps, Page::Home, Page::Quick, Page::Search, Page::Alerts, Page::Keys, Page::Ai, Page::Feeds, Page::Privacy, Page::About];
+    pub const ALL: [Page; 15] = [
+        Page::General,
+        Page::Look,
+        Page::Pointer,
+        Page::Bar,
+        Page::Islands,
+        Page::Apps,
+        Page::Home,
+        Page::Quick,
+        Page::Search,
+        Page::Alerts,
+        Page::Keys,
+        Page::Ai,
+        Page::Feeds,
+        Page::Privacy,
+        Page::About,
+    ];
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -201,6 +217,7 @@ pub enum Slide {
     Recent,
     Distance,
     Size,
+    PointerSize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

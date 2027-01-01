@@ -1,5 +1,5 @@
 //! A second, tiny process that waits for the first one to end. However that happens, the
-//! Windows taskbar comes back.
+//! Windows taskbar and the Windows mouse pointer come back.
 use smooth_platform::{taskbar, util};
 use std::os::windows::process::CommandExt;
 use std::process::Command;
@@ -53,6 +53,14 @@ pub fn give_back() {
     }
 }
 
+/// The mouse pointer of Windows, if it was ours.
+fn pointer() {
+    let text = std::fs::read_to_string(util::data_dir().join("config.toml")).unwrap_or_default();
+    if smooth_core::config::Config::parse(&text).pointer.on {
+        smooth_platform::pointer::restore();
+    }
+}
+
 /// The guard itself.
 pub fn watch(pid: u32) {
     let before = crashes();
@@ -81,6 +89,7 @@ pub fn watch(pid: u32) {
     };
     if !running() {
         smooth_platform::wins::peek(None);
+        pointer();
     }
     put_back();
     let row = end.and_then(|(code, lived)| again(code, lived, before));

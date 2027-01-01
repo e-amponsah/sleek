@@ -1142,7 +1142,10 @@ impl App {
                 self.reserve();
                 self.look_around();
             }
-            Tick::Display => self.rebuild(),
+            Tick::Display => {
+                self.rebuild();
+                smooth_platform::pointer::again();
+            }
             // Not while Explorer still has a screen to go.
             Tick::Rooms if !taskbar::calm(Duration::from_millis(100)) => self.after(Tick::Rooms, 100),
             Tick::Rooms => self.rooms.follow(),
@@ -1225,6 +1228,10 @@ impl App {
                 // SPI_SETWORKAREA
                 if what == 0x2F && !self.run.trial {
                     self.later(Tick::Rooms, 200);
+                }
+                // SPI_SETCURSORS, and the one without a name for their size. Windows has just put on its own.
+                if matches!(what, 0x57 | 0x2029) {
+                    smooth_platform::pointer::again();
                 }
                 let dark = util::all_dark();
                 if std::mem::replace(&mut self.st.all_dark, dark) != dark {
@@ -2018,6 +2025,13 @@ impl App {
             self.st.icons.borrow_mut().retain(|k, _| k.starts_with("tray:"));
         }
         self.tray_pictures();
+        self.wear_pointer();
+    }
+    /// The mouse pointer is for all of Windows, and only a whole copy has somebody who puts it back after a crash.
+    fn wear_pointer(&self) {
+        if !self.run.trial && !self.run.hands_off {
+            smooth_platform::pointer::wear(self.st.cfg.pointer.look(self.st.pal.dark, self.st.accent));
+        }
     }
     /// Without transparency in Windows there is nothing to blur, and a contrast theme wants a plain background.
     fn solid(&self) -> bool {
@@ -3509,6 +3523,9 @@ impl App {
             }
             self.after(Tick::Restyle, 25);
         }
+        if was.pointer != now.pointer {
+            self.wear_pointer();
+        }
         if was.general.size != now.general.size || was.bar.edge != now.bar.edge || self.with_bar(&was) != self.with_bar(&now) {
             let open = self.shown.panel.clone();
             self.start_over();
@@ -3706,6 +3723,7 @@ impl App {
     fn leave(&mut self) {
         self.end_peek();
         wins::let_banner();
+        smooth_platform::pointer::off();
         // From now on nobody is told that this copy is running, so another one can take its place.
         win::destroy(self.host);
         self.screen_time();

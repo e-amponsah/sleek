@@ -409,6 +409,20 @@ Windows keeps it on its screen otherwise. Everything is posted, never sent, so a
 
 The live picture is moved, not registered again, or it would blink with every step of the mouse.
 
+## The mouse pointer
+
+Ours is a real pointer of Windows. `core/pointer.rs` draws every shape from the distance to its outline, and `platform/pointer.rs` gives
+the pictures to `SetSystemCursor`. So it is never a frame late, is there above everything, and costs nothing while it is worn. A window that
+follows the mouse could do none of that.
+
+Windows shows such a picture pixel for pixel and does not scale it. So it is made for the scale of the screen the mouse is on, times the size
+chosen in Windows, and where screens differ a thread looks ten times a second which one that is. With one scale that thread only waits. Upright and level
+lines are an odd number of whole pixels wide, or they would be blurred.
+
+Windows puts its own back whenever its settings for pointers change. That comes as `WM_SETTINGCHANGE`, and ours follows. The pictures outlive
+the program that made them, so they are taken off on the way out (`pointer::off`), by the guard after a crash, and by `--restore`. A copy
+started with `--try` has no guard, and leaves the pointer alone.
+
 ## Virtual desktops
 
 The public interface of Windows (`IVirtualDesktopManager`) only tells on which desktop a window is. Those that can do more are private and

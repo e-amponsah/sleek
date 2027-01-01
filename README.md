@@ -16,6 +16,7 @@ It is a personal version of [Smooth](https://github.com/fursonek/smooth) by furs
 - **Long titles scroll by** in the pill, and so do the words of a song, in time with the music. On a full bar the pill takes less room before an island has to go.
 - **Straight to the music.** A click on the music card opens the browser tab that is playing, not only the window.
 - **Desktops by number.** <kbd>Win</kbd>+<kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>9</kbd> goes to that virtual desktop, once it is switched on under *Settings → Shortcuts*.
+- **A mouse pointer that fits in.** Solid, glass or high contrast, in any size, light, dark or in your accent colour. Switch it on under *Settings → Mouse pointer*.
 
 ## What it does
 
@@ -52,7 +53,7 @@ already has its own, and leaves the originals where they are.
 
 ## Your taskbar always comes back
 
-Sleek changes no system file and needs no administrator rights. If it quits or crashes, a tiny second process puts the Windows taskbar back.
+Sleek changes no system file and needs no administrator rights. If it quits or crashes, a tiny second process puts the Windows taskbar and mouse pointer back.
 If all else fails, run `sleek.exe --restore`.
 
 ## Shortcuts
@@ -82,6 +83,7 @@ Get [Rust](https://rustup.rs) and the Visual Studio C++ build tools, then run `c
 ## Credit and licence
 
 Sleek is built on [Smooth](https://github.com/fursonek/smooth), copyright of fursonek and its contributors. Like Smooth it is free software under the
-[GNU GPL, version 3](LICENSE); `motion`, `shapes` and `compose` can also be used under MIT or Apache 2.0. Weather data by [Open-Meteo](https://open-meteo.com), CC BY 4.0.
+[GNU GPL, version 3](LICENSE); `motion`, `shapes` and `compose` can also be used under MIT or Apache 2.0. The shapes of the mouse pointer
+come from [Glide](https://github.com/fr4gout/glide) by fr4gout, under the [MIT licence](docs/licences/glide.txt). Weather data by [Open-Meteo](https://open-meteo.com), CC BY 4.0.
 
 Sleek is an independent project, not affiliated with or endorsed by Smooth or Microsoft. Windows is a trademark of Microsoft.

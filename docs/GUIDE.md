@@ -74,6 +74,10 @@ While a USB stick, a card or an external disk is plugged in, it has a line there
 goes to the next. The clock can have seconds and other dates, the batteries of your Bluetooth devices can be small rings, and what
 you do not need can be hidden, all under *Settings → Islands*.
 
+**The mouse pointer** can be one of Sleek's own, in every program: solid, glass, or black and white for high contrast, from half to three times the size.
+It follows the theme, or takes your accent colour. Windows itself shows it, so it is as quick as before. Programs that draw a pointer
+of their own, such as games, keep theirs. Switch it on under *Settings → Mouse pointer*.
+
 Colours follow the wallpaper. There is a dark and a light theme, keyboard control everywhere, names and values for screen readers,
 and no movement when Windows is told to show no animations, or when you switch them off in Sleek alone.
 While Windows saves energy, Sleek does too: calmer, with glass made from the wallpaper and nothing that keeps moving but a long title in the pill.
@@ -153,6 +157,7 @@ Replacing a part of the system is only acceptable if it can never leave you with
 - What the taskbar was like is written down **before** it is hidden.
 - A second, tiny process waits for the first. When Sleek quits, crashes or is killed, even together with its process tree, that one
   puts the taskbar back. After a crash it also starts Sleek again, unless it had been running for less than a minute.
+- The same goes for the mouse pointer: when Sleek is gone, the one of Windows is back.
 - No system file is touched, nothing is injected into other programs, no administrator rights are needed.
 - If all else fails: `sleek --restore`.
 
