@@ -826,7 +826,8 @@ impl App {
             self.cancel(Tick::Line);
         }
         self.sings = sings;
-        if self.st.cfg.bar.zone(Island::Desktops).is_none() && self.st.cfg.bar.scrolling != Scrolling::Desktops {
+        let c = &self.st.cfg;
+        if c.bar.zone(Island::Desktops).is_none() && c.bar.scrolling != Scrolling::Desktops && !(c.general.win_key && c.general.desktop_keys) {
             self.to.desks = None;
         } else if self.to.desks.is_none() {
             self.to.desks = os::desks::watch(self.link.post(Msg::Desks));
@@ -2257,6 +2258,7 @@ impl App {
         let clips = g.clips_key && self.st.cfg.feeds.clipboard;
         keys::CLIPS.store(on && clips, Relaxed);
         keys::SEARCH.store(g.search_key, Relaxed);
+        keys::DESKTOPS.store(on && g.win_key && g.desktop_keys, Relaxed);
         keys::NOTES.store(on && self.st.cfg.home.notifications, Relaxed);
         let locks = self.st.cfg.pill.changes;
         keys::LOCKS.store(on && locks, Relaxed);
@@ -3518,7 +3520,7 @@ impl App {
         let g = |c: &Config| {
             let g = &c.general;
             let hides: Vec<Hide> = self.st.displays.iter().map(|d| c.bar.hide_on(&d.key)).collect();
-            let keys = (g.win_key, c.search.windows_start, g.alt_tab, g.media_keys, g.clips_key && c.feeds.clipboard, g.search_key);
+            let keys = (g.win_key, c.search.windows_start, g.alt_tab, g.media_keys, g.clips_key && c.feeds.clipboard, g.search_key, g.desktop_keys);
             (hides, g.replace_taskbar, keys, c.home.notifications, c.bar.reserve_space, c.bar.hide, c.bar.backing)
         };
         if g(&was) != g(&now) {

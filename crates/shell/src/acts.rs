@@ -99,6 +99,12 @@ impl App {
             self.at_desks(|| desks::go(to - now));
         }
     }
+    /// The one with this number, counted from 0. Nothing happens if there are not that many.
+    pub fn go_to_desk(&mut self, n: usize) {
+        if n < self.st.desks.all.len() {
+            self.next_desk(n as isize - self.st.desks.shown as isize);
+        }
+    }
     pub fn act(&mut self, a: Act, at: At) {
         // A menu is gone once something was chosen from it.
         let chosen = at.slot == Slot::Menu;
@@ -282,7 +288,7 @@ impl App {
             }
             Act::ShowDesktop => self.show_desktop(),
             Act::Desktop(n) if n == self.st.desks.shown => self.at_desks(desks::task_view),
-            Act::Desktop(n) => self.next_desk(n as isize - self.st.desks.shown as isize),
+            Act::Desktop(n) => self.go_to_desk(n),
             Act::NewDesktop => self.at_desks(desks::add),
             Act::CloseDesktop => self.at_desks(desks::close),
             Act::TaskView => self.at_desks(desks::task_view),

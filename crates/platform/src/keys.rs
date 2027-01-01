@@ -26,6 +26,8 @@ pub enum Key {
     Clips,
     /// Ctrl+Win+V: the volume of each app, and where the sound goes.
     Sound,
+    /// Ctrl+Win+1…9: that virtual desktop, counted from 0.
+    Desktop(usize),
     /// Alt+Tab pressed; true goes backwards.
     Switch(bool),
     /// The same with the key above Tab, for the windows of one app.
@@ -57,6 +59,8 @@ pub static VOLUME: AtomicBool = AtomicBool::new(false);
 pub static CLIPS: AtomicBool = AtomicBool::new(false);
 pub static SEARCH: AtomicBool = AtomicBool::new(false);
 pub static NOTES: AtomicBool = AtomicBool::new(false);
+/// Ctrl+Win with a number, which otherwise goes through the windows of an app on the taskbar.
+pub static DESKTOPS: AtomicBool = AtomicBool::new(false);
 /// Whether anybody wants to know of `Key::Language`: 1 for another language, 2 also for another way to write the same one.
 pub static LANGUAGE: AtomicU8 = AtomicU8::new(0);
 /// Whether anybody wants to know of `Key::Lock`.
@@ -146,6 +150,7 @@ struct On {
     clips: bool,
     search: bool,
     notes: bool,
+    desktops: bool,
     switching: bool,
     /// This is the key above Tab, and Alt with it is ours. What it types depends on the keyboard.
     above_tab: bool,
@@ -342,6 +347,10 @@ impl Machine {
                 self.kept = true;
                 return Verdict { swallow: true, mask: down && !was, key: (down && !was).then_some(Key::Sound) };
             }
+            if !self.alt && ctrl && !self.shift && on.desktops && matches!(vk, 0x31..=0x39) {
+                self.kept = true;
+                return Verdict { swallow: true, mask: down && !was, key: (down && !was).then_some(Key::Desktop(vk as usize - 0x31)) };
+            }
             if !self.alt && !ctrl {
                 let k = match vk {
                     0x56 if on.clips && !self.shift => Some(Key::Clips),
@@ -443,17 +452,27 @@ fn strokes(with: &[VIRTUAL_KEY], key: VIRTUAL_KEY) -> Vec<(VIRTUAL_KEY, bool)> {
 /// Press a shortcut of Windows for the user. `false` if Windows does not take it, as while a program that runs as administrator
 /// is in front, or if a key is held that would make another one of it.
 pub fn shortcut(with: &[VIRTUAL_KEY], key: VIRTUAL_KEY) -> bool {
-    if held(&[VK_LWIN, VK_RWIN, VK_SHIFT, VK_CONTROL, VK_MENU]) {
-        return false;
-    }
+    let Some(with) = to_press(with, |k| held(&[k])) else { return false };
     // All at once, so that no key can stay down, whatever happens to us in between.
-    let all = strokes(with, key);
+    let all = strokes(&with, key);
     let send = |s: &[(VIRTUAL_KEY, bool)]| unsafe { SendInput(&s.iter().map(|(k, up)| press(*k, *up)).collect::<Vec<_>>(), size_of::<INPUT>() as i32) } as usize;
     let sent = send(&all);
     if (1..all.len()).contains(&sent) {
         send(&all[with.len() + 1..]);
     }
     sent == all.len()
+}
+/// Which of the keys `with` still have to be pressed: not those that the user is holding. `None` if another one is held.
+fn to_press(with: &[VIRTUAL_KEY], held: impl Fn(VIRTUAL_KEY) -> bool) -> Option<Vec<VIRTUAL_KEY>> {
+    // The one on the right does the same.
+    let win = held(VK_LWIN) || held(VK_RWIN);
+    let there = |k: VIRTUAL_KEY| match k {
+        VK_LWIN => win,
+        VK_LCONTROL => held(VK_CONTROL),
+        _ => held(k),
+    };
+    let other = [VK_LWIN, VK_LCONTROL, VK_SHIFT, VK_MENU].into_iter().any(|k| !with.contains(&k) && there(k));
+    (!other).then(|| with.iter().copied().filter(|k| !there(*k)).collect())
 }
 fn held(keys: &[VIRTUAL_KEY]) -> bool {
     keys.iter().any(|k| unsafe { GetAsyncKeyState(k.0 as i32) } < 0)
@@ -517,6 +536,7 @@ unsafe extern "system" fn hook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
                     clips: CLIPS.load(Relaxed),
                     search: SEARCH.load(Relaxed),
                     notes: NOTES.load(Relaxed),
+                    desktops: DESKTOPS.load(Relaxed),
                     switching: SWITCHING.load(Relaxed),
                     // By its place on the keyboard.
                     above_tab: k.scanCode == 0x29 && !k.flags.contains(LLKHF_EXTENDED) && SAME_APP.load(Relaxed),
@@ -625,8 +645,21 @@ pub fn stop() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const ALL: On =
-        On { win_only: false, win: true, their_start: false, alt_tab: true, volume: true, clips: true, search: true, notes: true, switching: false, above_tab: false, deaf: false, locked: false };
+    const ALL: On = On {
+        win_only: false,
+        win: true,
+        their_start: false,
+        alt_tab: true,
+        volume: true,
+        clips: true,
+        search: true,
+        notes: true,
+        desktops: false,
+        switching: false,
+        above_tab: false,
+        deaf: false,
+        locked: false,
+    };
     fn run(m: &mut Machine, on: &On, keys: &[(u16, bool)]) -> Vec<Verdict> {
         keys.iter().map(|k| m.step(k.0, k.1, on, 0, false)).collect()
     }
@@ -682,6 +715,42 @@ mod tests {
         let (ctrl, win) = (VK_LCONTROL, VK_LWIN);
         assert_eq!(strokes(&[ctrl, win], VK_RIGHT), [(ctrl, false), (win, false), (VK_RIGHT, false), (VK_RIGHT, true), (win, true), (ctrl, true)]);
         assert_eq!(strokes(&[win], VK_TAB), [(win, false), (VK_TAB, false), (VK_TAB, true), (win, true)]);
+    }
+    #[test]
+    fn a_shortcut_uses_the_keys_that_are_held_already() {
+        let with = [VK_LCONTROL, VK_LWIN];
+        let press = |held: &[VIRTUAL_KEY]| to_press(&with, |k| held.contains(&k));
+        assert_eq!(press(&[]), Some(with.to_vec()));
+        // Windows would take Win for pressed again, and for let go while the finger is still on it.
+        assert_eq!(press(&[VK_CONTROL, VK_LWIN]), Some(vec![]));
+        assert_eq!(press(&[VK_CONTROL, VK_RWIN]), Some(vec![]), "those on the right are as good");
+        assert_eq!(press(&[VK_CONTROL]), Some(vec![VK_LWIN]), "one of them was let go in between");
+        assert_eq!([press(&[VK_CONTROL, VK_LWIN, VK_SHIFT]), press(&[VK_MENU])], [None, None], "it would be another shortcut");
+        assert_eq!(to_press(&[VK_LWIN], |k| k == VK_CONTROL), None);
+    }
+    #[test]
+    fn numbers_go_to_a_desktop_if_wanted() {
+        const CTRL: u16 = VK_LCONTROL.0;
+        const THREE: u16 = VK_3.0;
+        let on = On { desktops: true, ..ALL };
+        for keys in [[(LWIN, true), (CTRL, true)], [(CTRL, true), (LWIN, true)]] {
+            let mut m = Machine::default();
+            run(&mut m, &on, &keys);
+            let v = run(&mut m, &on, &[(THREE, true), (THREE, true), (THREE, false), (VK_1.0, true), (VK_1.0, false), (LWIN, false), (CTRL, false)]);
+            assert_eq!(v[0], Verdict { swallow: true, mask: true, key: Some(Key::Desktop(2)) });
+            assert_eq!((v[1].key, v[1].swallow, v[2].swallow), (None, true, true), "holding it goes there once");
+            assert_eq!(v[3].key, Some(Key::Desktop(0)), "and on to another one, with Win still held");
+            assert!(v[4..].iter().all(|v| v.key.is_none()), "Start must not open afterwards");
+        }
+        // Without Ctrl they are the apps on the bar, and with another key none of ours.
+        let v = run(&mut Machine::default(), &on, &[(LWIN, true), (THREE, true)]);
+        assert_eq!(v[1].key, Some(Key::App(2, false)));
+        for more in [VK_LSHIFT.0, ALT] {
+            assert_eq!(run(&mut Machine::default(), &on, &[(LWIN, true), (CTRL, true), (more, true), (THREE, true)])[3], Verdict::default());
+        }
+        // Not wanted, or 0: left to Windows.
+        assert_eq!(run(&mut Machine::default(), &ALL, &[(LWIN, true), (CTRL, true), (THREE, true)])[2], Verdict::default());
+        assert_eq!(run(&mut Machine::default(), &on, &[(LWIN, true), (CTRL, true), (VK_0.0, true)])[2], Verdict::default());
     }
     #[test]
     fn windows_shortcuts_stay_with_windows() {

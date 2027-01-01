@@ -420,6 +420,8 @@ pub struct General {
     pub clips_key: bool,
     /// Win+S opens our search, not that of Windows.
     pub search_key: bool,
+    /// Win+Ctrl+1…9 goes to that virtual desktop. In Windows it goes through the windows of an app.
+    pub desktop_keys: bool,
     pub clock: Clock,
     pub week: Week,
     /// What months, days and years are counted by.
@@ -1097,6 +1099,7 @@ impl Default for General {
             media_keys: true,
             clips_key: true,
             search_key: true,
+            desktop_keys: false,
             clock: Clock::Auto,
             week: Week::Auto,
             calendar: Calendar::Gregorian,
