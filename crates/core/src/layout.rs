@@ -93,15 +93,22 @@ pub struct Placed<K> {
     pub w: f32,
 }
 
+/// How close the middle row may come to one end while there is more room at the other.
+const ROOM: f32 = 64.0;
+
 /// The three rows of a bar, from left to right: one at each end, and one in the middle of the screen, which steps aside
-/// only when one of the others needs the room. When nothing helps they are one long row, and never lie on each other.
+/// only when it comes close to one of the others. On a full bar it has the same room on both sides. When nothing helps they
+/// are one long row, and never lie on each other.
 pub fn rows<K: Copy>(parts: [&[Item<K>]; 3], width: f32, gap: f32, margin: f32) -> Vec<Placed<K>> {
     // Each with the gap behind it.
     let [left, middle, right] = parts.map(|v| v.iter().map(|i| i.w + gap).sum::<f32>());
     let centred = |w: f32| ((width - w + gap) / 2.0).round();
     let (from, to) = (margin + left, (width - margin + gap - right).floor());
     let starts = if from + middle <= to {
-        [margin, centred(middle).min(to - middle).max(from), to]
+        let last = to - middle;
+        // Without a row at one end there is nothing to be even with.
+        let room = if left > 0.0 && right > 0.0 { ((last - from) / 2.0).min(ROOM) } else { 0.0 };
+        [margin, centred(middle).min((last - room).round()).max((from + room).round()).clamp(from, last), to]
     } else {
         let x = centred(left + middle + right);
         [x, x + left, x + left + middle]
@@ -353,13 +360,34 @@ mod tests {
         }
     }
     #[test]
+    fn the_middle_shares_the_room_it_has_left() {
+        let space = |m: f32| {
+            let p = rows([&[it('d', 90.0)], &[it('m', m)], &[it('v', 90.0), it('s', 42.0)]], 1400.0, 8.0, 8.0);
+            (p[1].x - p[0].x - p[0].w, p[2].x - p[1].x - p[1].w)
+        };
+        // Nearly full: as much on one side as on the other, whatever its width.
+        for m in 1030..=1136 {
+            let (a, b) = space(m as f32);
+            assert!((a - b).abs() <= 2.0 && a.min(b) >= 8.0, "{m}: {a} {b}");
+        }
+        // With room enough it is in the middle of the screen, and on the way there nothing jumps.
+        assert_eq!(space(600.0), (302.0, 252.0));
+        for m in 400..1136 {
+            let (now, next) = (space(m as f32), space(m as f32 + 1.0));
+            assert!((now.0 - next.0).abs() <= 2.0 && (now.1 - next.1).abs() <= 2.0, "{m}: {now:?} {next:?}");
+        }
+        // Nobody at the left end: nothing to be even with.
+        let p = rows([&[], &[it('m', 1290.0)], &[it('s', 42.0)]], 1400.0, 8.0, 8.0);
+        assert_eq!(p[0].x + p[0].w + 8.0, p[1].x);
+    }
+    #[test]
     fn the_rows_at_the_ends_stay_there() {
         let (l, m, r) = ([it('d', 100.0)], [it('p', 200.0), it('a', 300.0)], [it('t', 60.0), it('s', 140.0)]);
         let p = rows([&l, &m, &r], 1920.4, 8.0, 8.0);
         assert_eq!((names(&p).as_str(), p[0].x, p[1].x, p[4].x + p[4].w), ("dpats", 8.0, 706.0, 1912.0));
-        // Too little room for the middle to be in the middle: it goes as far aside as it has to.
+        // Too little room for the middle to be in the middle: it has as much on one side as on the other.
         let p = rows([&l, &m, &r], 900.0, 8.0, 8.0);
-        assert_eq!((p[0].x, p[1].x, p[3].x, p[2].x + p[2].w), (8.0, 168.0, 684.0, 676.0));
+        assert_eq!((p[0].x, p[1].x, p[3].x, p[2].x + p[2].w), (8.0, 142.0, 684.0, 650.0));
         for w in (300..2000).step_by(7) {
             for parts in [[&l[..], &m, &r], [&l, &m, &[]], [&[], &m, &r], [&m, &[], &l], [&[], &[], &m]] {
                 let p = rows(parts, w as f32, 8.0, 8.0);

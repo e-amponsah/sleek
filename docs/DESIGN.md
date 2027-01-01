@@ -348,7 +348,8 @@ reaches it), whether the pointer called it back, whether something of it is open
 The bar has three rows of islands: one in the middle of the screen, and one at each end (`bar.order`, `bar.left`, `bar.right`; an island is in
 one of them at most). `core/layout.rs` places them.
 
-- The middle row is centred, whatever is at the ends. It steps aside only when one of them needs the room, and they never lie on each other.
+- The middle row is centred, whatever is at the ends. It steps aside only when it comes close to one of them, until there
+  is as much room on one side as on the other, and they never lie on each other.
 - When there is not enough room, the apps take fewer places first, down to four. Then islands go: those that are read before those that are clicked, and
   of these the one furthest from the pill. The pill, the apps and the clock always stay.
 - A panel that grows out of an island at an end opens towards the middle, and moves only those it touches.
