@@ -57,6 +57,7 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
     let always = if bar.recycle_bin { 2.0 } else { 1.0 } * bar::SLOT;
     let owner = grown.map(|(i, _)| i);
     let (n, titles) = (st.tasks_on(ctx.monitor).len(), bar::titles(st, *ctx).1);
+    ctx.less = 0.0;
     loop {
         let others: f32 = items.iter().filter(|i| i.kind != Island::Apps).map(|i| i.w + GAP).sum();
         let (least, room) = (10.0 + always, width - margin * 2.0 - others - titles);
@@ -64,7 +65,16 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
         if ctx.apps >= n.min(4) && room >= least {
             break;
         }
-        // Too tight: apps matter more than the widgets, and those furthest from the pill go first. What only is to be
+        // Too tight: if it is enough that the title of the song gets shorter, nobody has to go.
+        let wanted = (least + bar::SLOT * if n > 4 { 5.0 } else { n.max(1) as f32 } - room).ceil();
+        if let Some(pill) = items.iter_mut().find(|i| i.kind == Island::Pill && !edge.upright() && ctx.less == 0.0) {
+            let w = long(Ctx { less: wanted, ..*ctx }, Island::Pill);
+            if pill.w - w >= wanted {
+                (pill.w, ctx.less) = (w, wanted);
+                continue;
+            }
+        }
+        // Apps matter more than the widgets, and those furthest from the pill go first. What only is to be
         // clicked goes after all that is to be read.
         let rank = |i: Island| (!matches!(i, Island::Tray | Island::Desktops | Island::ShowDesktop), from_pill(i));
         // Keep the island showing an open panel even if its button would no longer fit.
@@ -259,7 +269,7 @@ mod tests {
     use smooth_platform::stats::{Disk, Stats};
     fn screen(w: f32, h: f32) -> (Ctx, State) {
         let look = smooth_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None };
-        (Ctx { apps: 0, monitor: 0, w, h }, State::new(Default::default(), look))
+        (Ctx { apps: 0, less: 0.0, monitor: 0, w, h }, State::new(Default::default(), look))
     }
     fn shared() -> Shared {
         Gfx::fonts().unwrap()
@@ -505,6 +515,38 @@ mod tests {
                 }
             }
         }
+    }
+    #[test]
+    fn a_long_title_gives_way_before_an_island() {
+        let sh = shared();
+        let (mut ctx, mut st) = screen(1920.0, 1080.0);
+        spread(&mut st);
+        st.tasks.truncate(4);
+        let song = |title: &str| smooth_platform::media::Track { title: title.into(), ..crate::state::tests::track("a", true) };
+        let long = "A rather long name of a song (Official Video)";
+        st.track = Some(song(long));
+        st.cfg.pill.lyrics = false;
+        let wide = islands(&st, &sh, &mut ctx, None);
+        let pill = |v: &[(Island, Rect)]| v.iter().find(|i| i.0 == Island::Pill).unwrap().1.w;
+        let all: f32 = wide.iter().map(|i| i.1.w + GAP).sum::<f32>() - GAP + 2.0 * st.cfg.bar.distance;
+        assert_eq!(ctx.less, 0.0, "room enough");
+        // Too narrow by less than the title can spare: everybody stays, and it gives no more than it has to.
+        ctx.w = all - 60.0;
+        let tight = islands(&st, &sh, &mut ctx, None);
+        assert_eq!(tight.len(), wide.len(), "{tight:?}");
+        assert!((60.0..=62.0).contains(&(pill(&wide) - pill(&tight))), "{tight:?}");
+        // Some of it has to stay, so now an island goes.
+        ctx.w = all - 180.0;
+        let less = islands(&st, &sh, &mut ctx, None);
+        assert!(less.len() < wide.len() && pill(&less) > 150.0, "{less:?}");
+        // With room again it is all there.
+        ctx.w = 1920.0;
+        assert_eq!(islands(&st, &sh, &mut ctx, None), wide);
+        // A short one has nothing to give.
+        st.track = Some(smooth_platform::media::Track { artist: String::new(), ..song("45") });
+        let short = pill(&islands(&st, &sh, &mut ctx, None));
+        ctx.less = 100.0;
+        assert_eq!(bar::size(&st, &sh, ctx, Island::Pill).0, short);
     }
     #[test]
     fn what_is_clicked_stays_longer_than_what_is_read() {
