@@ -301,6 +301,8 @@ pub struct Ctx {
     pub apps: usize,
     /// How much room the title of the song gives to the islands.
     pub less: f32,
+    /// The meters are short, so that no island has to go.
+    pub tight: bool,
     pub monitor: isize,
     pub w: f32,
     pub h: f32,
@@ -628,8 +630,6 @@ pub fn letter(p: &Painter, c: &Palette, name: &str, r: Rect) {
     p.text(&l, r, Ui::style(r.h * 0.5, 600, c.dim, Align::Center));
 }
 
-pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
-    match d {
 /// The colour of the program itself, and what everything takes on while nothing else gives a colour.
 pub const AMBER: Color = smooth_core::color::rgb(0xffb443);
 
@@ -659,6 +659,8 @@ pub fn mark(p: &Painter, c: &Palette, r: Rect) {
     p.contours(&[other], at, low);
 }
 
+pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
+    match d {
         Drawn::Icon(b, o) => p.image_fit(b, r, *o),
         Drawn::Letter(n) => letter(p, c, n, r),
         Drawn::Dot(col) => p.fill(r, r.h / 2.0, *col),
@@ -737,7 +739,7 @@ pub mod tests {
         State::new(Default::default(), smooth_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None })
     }
     pub fn screen(h: f32) -> Ctx {
-        Ctx { apps: 0, less: 0.0, monitor: 0, w: 1920.0, h }
+        Ctx { apps: 0, less: 0.0, tight: false, monitor: 0, w: 1920.0, h }
     }
 
     #[test]

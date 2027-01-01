@@ -3,7 +3,7 @@ use crate::state::{Pill, State, What};
 use crate::ui::Ctx;
 use crate::views::bar;
 use smooth_compose::painter::Shared;
-use smooth_core::config::{AtRest, Bar, Corner, Edge, Island, Zone};
+use smooth_core::config::{AtRest, Bar, Corner, Edge, Island, Meters, Zone};
 use smooth_core::layout::{fit_apps, grow, make_room, rows, Item, Placed, Seat};
 use smooth_core::{rect, Rect};
 use std::cmp::Ordering;
@@ -37,7 +37,7 @@ pub fn mirrored(st: &State) -> bool {
 /// upright bar there is room enough without that.
 pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f32, f32))>) -> Vec<(Island, Rect)> {
     // All are measured as if there was room enough.
-    ctx.less = 0.0;
+    (ctx.less, ctx.tight) = (0.0, false);
     let bar = &st.cfg.bar;
     let (edge, margin) = (bar.edge, bar.distance);
     let (width, grown) = (edge.turn((ctx.w, ctx.h)).0, grown.filter(|_| !edge.upright()));
@@ -74,6 +74,12 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
                 (pill.w, ctx.less) = (w, wanted);
                 continue;
             }
+        }
+        // The same goes for what the meters say beside their number.
+        if !ctx.tight && !edge.upright() && bar.meters == Meters::Full && items.iter().any(|i| i.kind.meter()) {
+            ctx.tight = true;
+            items.iter_mut().filter(|i| i.kind.meter()).for_each(|i| i.w = long(*ctx, i.kind));
+            continue;
         }
         // Apps matter more than the widgets, and those furthest from the pill go first. What only is to be
         // clicked goes after all that is to be read.
@@ -270,7 +276,7 @@ mod tests {
     use smooth_platform::stats::{Disk, Stats};
     fn screen(w: f32, h: f32) -> (Ctx, State) {
         let look = smooth_platform::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None };
-        (Ctx { apps: 0, less: 0.0, monitor: 0, w, h }, State::new(Default::default(), look))
+        (Ctx { apps: 0, less: 0.0, tight: false, monitor: 0, w, h }, State::new(Default::default(), look))
     }
     fn shared() -> Shared {
         Gfx::fonts().unwrap()
@@ -511,7 +517,7 @@ mod tests {
                     let rest = islands(&st, &sh, &mut ctx, None);
                     let middle = edge.turn(rest[1].1.center_point()).0;
                     assert!((middle - edge.turn((w, h)).0 / 2.0).abs() <= 1.0, "{edge:?}: {rest:?}");
-                    let open = islands(&st, &sh, &mut ctx, Some((Island::Status, (384.0, 500.0))));
+                    let open = islands(&st, &sh, &mut ctx, Some((Island::Status, (376.0, 500.0))));
                     assert_eq!(open[..2], rest[..2]);
                 }
             }
@@ -542,7 +548,7 @@ mod tests {
             assert_eq!(bar::size(&st, &sh, ctx, Island::Pill).0, pill(&tight));
         }
         // Some of it has to stay, so now an island goes.
-        ctx.w = all - 180.0;
+        ctx.w = all - 330.0;
         let less = islands(&st, &sh, &mut ctx, None);
         assert!(less.len() < wide.len() && pill(&less) > 150.0, "{less:?}");
         // With room again it is all there.
@@ -664,7 +670,7 @@ mod tests {
     #[test]
     fn what_is_clicked_stays_longer_than_what_is_read() {
         let sh = shared();
-        let (mut ctx, mut st) = screen(1000.0, 900.0);
+        let (mut ctx, mut st) = screen(850.0, 900.0);
         spread(&mut st);
         let v = islands(&st, &sh, &mut ctx, None);
         let on = |i| v.iter().any(|x| x.0 == i);
@@ -711,6 +717,7 @@ mod tests {
         for i in [Island::Cpu, Island::Ai, Island::Wallpaper] {
             let (mut ctx, mut st) = screen(1920.0, 1080.0);
             st.cfg.bar.order = vec![Island::Apps, Island::Pill, i, Island::Status];
+            st.cfg.bar.meters = Meters::Compact;
             let row = islands(&st, &sh, &mut ctx, None);
             // Just too narrow for the button at rest.
             let margin = st.cfg.bar.distance;
@@ -835,6 +842,44 @@ mod tests {
             let pill = told.last().unwrap();
             assert!(pill.0 == Island::Pill && on_screen(ctx, pill.1) && rest.iter().all(|o| apart(o.1, pill.1)), "{told:?}");
         }
+    }
+    #[test]
+    fn meters_get_shorter_before_an_island_goes() {
+        let sh = shared();
+        let (mut ctx, mut st) = screen(1920.0, 1080.0);
+        st.cfg.bar.order = vec![Island::Memory, Island::Cpu, Island::Status, Island::Pill, Island::Apps];
+        (st.cfg.bar.left, st.cfg.bar.right) = (vec![Island::Disk], vec![Island::ShowDesktop]);
+        let disks = vec![Disk { letter: 'C', free: 214 << 30, total: 954 << 30, ..Default::default() }];
+        st.stats = Stats { mem_used: 18 << 30, mem_total: 32 << 30, disks, ..Default::default() };
+        let names = |v: &[(Island, Rect)]| v.iter().map(|i| i.0).collect::<Vec<_>>();
+        let wide = islands(&st, &sh, &mut ctx, None);
+        let all: f32 = wide.iter().map(|i| i.1.w + GAP).sum::<f32>() - GAP + 2.0 * st.cfg.bar.distance;
+        assert!(!ctx.tight && names(&wide).contains(&Island::Disk));
+        for less in [20.0, 60.0, 120.0] {
+            ctx.w = all - less;
+            let now = islands(&st, &sh, &mut ctx, None);
+            assert!(ctx.tight && names(&now) == names(&wide), "{less}: {now:?}");
+            for (i, r) in &now {
+                assert_eq!(bar::size(&st, &sh, ctx, *i).0, r.w, "{i:?} is painted as wide as its place");
+            }
+        }
+        // With room again they say all.
+        ctx.w = 1920.0;
+        assert_eq!(islands(&st, &sh, &mut ctx, None), wide);
+    }
+    #[test]
+    fn free_space_moves_nothing_and_is_never_made_up() {
+        let sh = shared();
+        let (ctx, mut st) = screen(1920.0, 1080.0);
+        let mut width = |free: u64| {
+            st.stats.disks = vec![Disk { letter: 'C', free, total: 954 << 30, ..Default::default() }];
+            bar::size(&st, &sh, ctx, Island::Disk).0
+        };
+        let most = width(900 << 30);
+        assert!([7 << 30, 42 << 30, (995 << 30) / 10, 214 << 30, 953 << 30].into_iter().all(|free| width(free) == most));
+        // Before it has been measured it takes about as much.
+        st.stats.disks.clear();
+        assert_eq!(bar::size(&st, &sh, ctx, Island::Disk).0, most);
     }
     #[test]
     fn a_full_load_moves_nothing() {

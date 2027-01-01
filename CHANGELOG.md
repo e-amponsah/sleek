@@ -11,6 +11,16 @@ those who use Smooth: what they will notice, in plain words.
   colour. Switch it on under Settings → Mouse pointer. Its shapes come from Glide by fr4gout.
 - The pointer can glide softly after the mouse, while a dot shows exactly where a click lands. How softly is up to you.
 - If you like: a ring where you click, arrows that show which way you scroll. Shake the mouse and the pointer grows, so you find it again.
+- Sleek has a logo of its own: two blocks, white and amber on graphite. Where no colour comes from your wallpaper, from Windows or
+  from you, amber is now the colour of Sleek.
+
+### Better
+
+- On a full bar the meters get shorter before an island has to go.
+
+### Fixed
+
+- The disk island no longer comes and goes on a full bar, and no longer says that 0 KB are free before it has looked.
 
 ## 0.1.0
 

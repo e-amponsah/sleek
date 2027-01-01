@@ -74,6 +74,8 @@ pub struct Sampler {
     net_at: Option<Instant>,
     /// Idle time and clock of each drive, by its number.
     drives: HashMap<u32, (i64, i64)>,
+    /// What was measured last. An island without room is not measured, but how wide it would be decides whether it gets room.
+    last: (Vec<Disk>, Vec<Gpu>),
     /// How long each process worked, and its path, for `top()`.
     per_process: HashMap<Instance, (u64, String)>,
     answer: Vec<u64>,
@@ -136,20 +138,24 @@ impl Sampler {
         let now = Instant::now();
         let secs = self.net_at.replace(now).map_or(0.0, |at| (now - at).as_secs_f64());
         let (down, up) = self.net.speed(traffic, secs);
-        let mut list = if ask.disks { disks() } else { vec![] };
-        if ask.disk_activity && !list.is_empty() {
+        if ask.disks {
+            self.last.0 = disks();
+        }
+        if ask.disk_activity && !self.last.0.is_empty() {
+            let mut list = std::mem::take(&mut self.last.0);
             self.activity(&mut list);
+            self.last.0 = list;
         } else {
             self.drives.clear();
         }
-        let gpus = if ask.gpu {
-            self.cards.sample(ask.celsius, &ask.card)
+        if ask.gpu {
+            self.last.1 = self.cards.sample(ask.celsius, &ask.card);
         } else {
             self.cards.rest();
-            vec![]
-        };
+        }
+        let (disks, gpus) = self.last.clone();
         let uptime = unsafe { GetTickCount64() } as i64 / 1000;
-        Stats { cpu, uptime, mem_used: m.ullTotalPhys - m.ullAvailPhys, mem_total: m.ullTotalPhys, disks: list, down, up, adapter, gpus }
+        Stats { cpu, uptime, mem_used: m.ullTotalPhys - m.ullAvailPhys, mem_total: m.ullTotalPhys, disks, down, up, adapter, gpus }
     }
     /// Nobody looks any more: let go of what is held open.
     pub fn rest(&mut self) {
@@ -367,6 +373,16 @@ mod tests {
         assert_eq!(busy((10, 100), (10, 100)), 0.0);
         // After a drive was taken out and another has its number.
         assert_eq!(busy((500, 900), (1, 2)), 0.0);
+    }
+    #[test]
+    fn a_disk_is_not_forgotten_while_nobody_sees_it() {
+        let mut s = Sampler::default();
+        let seen = s.sample(&Ask { disks: true, ..Default::default() }).disks;
+        let names = |v: &[Disk]| v.iter().map(|d| (d.letter, d.total)).collect::<Vec<_>>();
+        assert!(seen.iter().any(|d| d.free > 0));
+        assert_eq!(names(&s.sample(&Ask::default()).disks), names(&seen));
+        s.rest();
+        assert_eq!(names(&s.sample(&Ask::default()).disks), names(&seen));
     }
     #[test]
     fn every_adapter_to_choose_can_be_measured() {
