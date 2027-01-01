@@ -445,6 +445,7 @@ Softness = Měkkost
 Ring on a click = Kroužek při kliknutí
 Arrows when scrolling = Šipky při posouvání
 Shake to find it = Zatřesením ho najdete
+Caps Lock and language next to text = Caps Lock a jazyk vedle textu
 Tint = Zabarvení
 How strongly the glass is coloured = Intenzita průhlednosti
 Shadows = Stíny

@@ -367,6 +367,8 @@ pub struct Pointer {
     pub scroll: bool,
     /// Large for a moment when the mouse is shaken.
     pub shake: bool,
+    /// Caps Lock and another language, next to the pointer over text.
+    pub badges: bool,
 }
 impl Pointer {
     pub const SIZE_MIN: f32 = 50.0;
@@ -394,12 +396,23 @@ impl Pointer {
         let look = crate::pointer::Look { style: self.style, body, size: self.size / 100.0 };
         let glide = (moves && self.motion == PointerMotion::Glide).then_some(self.softness / 100.0);
         let accent = if self.style == PointerStyle::Contrast { light } else { accent };
-        self.on.then_some(crate::pointer::Wear { look, glide, ring: self.ring && moves, scroll: self.scroll && moves, shake: self.shake && moves, accent })
+        self.on.then_some(crate::pointer::Wear { look, glide, ring: self.ring && moves, scroll: self.scroll && moves, shake: self.shake && moves, badges: self.badges, moves, accent })
     }
 }
 impl Default for Pointer {
     fn default() -> Self {
-        Pointer { on: false, style: PointerStyle::Solid, colour: PointerColour::Auto, size: 100.0, motion: PointerMotion::Exact, softness: 130.0, ring: false, scroll: false, shake: true }
+        Pointer {
+            on: false,
+            style: PointerStyle::Solid,
+            colour: PointerColour::Auto,
+            size: 100.0,
+            motion: PointerMotion::Exact,
+            softness: 130.0,
+            ring: false,
+            scroll: false,
+            shake: true,
+            badges: true,
+        }
     }
 }
 

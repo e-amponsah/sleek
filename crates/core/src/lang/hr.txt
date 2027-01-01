@@ -452,6 +452,7 @@ Softness = Mekoća
 Ring on a click = Prsten pri kliku
 Arrows when scrolling = Strelice pri pomicanju
 Shake to find it = Protresite da ga nađete
+Caps Lock and language next to text = Caps Lock i jezik pokraj teksta
 Tint = Nijansa
 How strongly the glass is coloured = Koliko je snažno staklo obojeno
 Shadows = Sjene

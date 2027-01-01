@@ -364,7 +364,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "look.saving",
             "look.album_colour",
         ],
-        Page::Pointer => &["pointer.on", "pointer.style", "pointer.colour", "pointer.size", "pointer.motion", "pointer.softness", "pointer.ring", "pointer.scroll", "pointer.shake"],
+        Page::Pointer => &["pointer.on", "pointer.style", "pointer.colour", "pointer.size", "pointer.motion", "pointer.softness", "pointer.ring", "pointer.scroll", "pointer.shake", "pointer.badges"],
         Page::Bar => &[
             "bar.edge",
             "bar.all_screens",
@@ -639,6 +639,7 @@ fn pointer(l: &mut List) {
         );
     }
     l.amount(tr("Size"), &format!("{}%", p.size), (p.size - Pointer::SIZE_MIN) / (Pointer::SIZE_MAX - Pointer::SIZE_MIN), Slide::PointerSize);
+    l.toggle(tr("Caps Lock and language next to text"), "", p.badges, |c| c.pointer.badges ^= true);
     l.section(tr("Motion"));
     if !l.ui.st.moves() {
         if l.ui.st.cfg.look.animations == Animations::Windows {

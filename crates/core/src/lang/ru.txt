@@ -446,6 +446,7 @@ Softness = Мягкость
 Ring on a click = Кольцо при щелчке
 Arrows when scrolling = Стрелки при прокрутке
 Shake to find it = Потрясите, чтобы найти
+Caps Lock and language next to text = Caps Lock и язык рядом с текстом
 Tint = Оттенок
 How strongly the glass is coloured = Интенсивность окраски стекла
 Shadows = Тени

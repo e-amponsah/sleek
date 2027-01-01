@@ -449,6 +449,7 @@ Softness = Suavidade
 Ring on a click = Anel ao clicar
 Arrows when scrolling = Setas ao rolar
 Shake to find it = Agite para encontrá-lo
+Caps Lock and language next to text = Caps Lock e idioma ao lado do texto
 Tint = Tonalidade
 How strongly the glass is coloured = Quanto de cor o vidro recebe
 Shadows = Sombras

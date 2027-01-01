@@ -450,6 +450,7 @@ Softness = Жұмсақтық
 Ring on a click = Шерткенде шеңбер
 Arrows when scrolling = Айналдырғанда көрсеткілер
 Shake to find it = Табу үшін сілкіңіз
+Caps Lock and language next to text = Мәтін жанында Caps Lock және тіл
 Tint = Реңк
 How strongly the glass is coloured = Шынының боялу қарқыны
 Shadows = Көлеңкелер

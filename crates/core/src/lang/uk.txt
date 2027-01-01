@@ -450,6 +450,7 @@ Softness = М’якість
 Ring on a click = Кільце під час клацання
 Arrows when scrolling = Стрілки під час прокручування
 Shake to find it = Струсніть, щоб знайти
+Caps Lock and language next to text = Caps Lock і мова поруч із текстом
 Tint = Відтінок
 How strongly the glass is coloured = Інтенсивність забарвлення скла
 Shadows = Тіні

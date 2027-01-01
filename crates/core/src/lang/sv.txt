@@ -449,6 +449,7 @@ Softness = Mjukhet
 Ring on a click = Ring vid klick
 Arrows when scrolling = Pilar vid rullning
 Shake to find it = Skaka för att hitta den
+Caps Lock and language next to text = Caps Lock och språk vid texten
 Tint = Ton
 How strongly the glass is coloured = Hur starkt glaset färgas
 Shadows = Skuggor

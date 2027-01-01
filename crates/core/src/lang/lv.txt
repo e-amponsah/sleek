@@ -451,6 +451,7 @@ Softness = Maigums
 Ring on a click = Gredzens klikšķinot
 Arrows when scrolling = Bultiņas ritinot
 Shake to find it = Pakratiet, lai to atrastu
+Caps Lock and language next to text = Caps Lock un valoda blakus tekstam
 Tint = Tonis
 How strongly the glass is coloured = Cik spēcīgi stikls ir iekrāsots
 Shadows = Ēnas

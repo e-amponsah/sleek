@@ -453,6 +453,7 @@ Softness = Suavitat
 Ring on a click = Anell en fer clic
 Arrows when scrolling = Fletxes en desplaçar
 Shake to find it = Sacseja per trobar-lo
+Caps Lock and language next to text = Caps Lock i idioma al costat del text
 Tint = Tint
 How strongly the glass is coloured = Intensitat del tint del vidre
 Shadows = Ombres

@@ -1444,7 +1444,11 @@ impl App {
         let was = std::mem::replace(&mut self.st.keyboard, now);
         let now = &self.st.keyboard;
         // Another window may well have another language. That is no news, only a change is.
-        if self.st.cfg.status.keyboard_pill && was.id != 0 && was.id != now.id && was.window == now.window {
+        let changed = was.id != 0 && was.id != now.id && was.window == now.window;
+        if let Some(l) = now.layout().filter(|_| changed) {
+            smooth_platform::pointer::language(&l.short);
+        }
+        if self.st.cfg.status.keyboard_pill && changed {
             let name = now.layout().map_or(String::new(), |l| l.name.clone());
             self.st.hush();
             self.st.keyboard_until = Some(Instant::now() + Duration::from_millis(1500));
@@ -2032,7 +2036,9 @@ impl App {
         if !self.run.trial && !self.run.hands_off {
             // A game gets nothing above it that Windows would have to put together with it.
             let moves = self.st.moves() && !self.game;
-            smooth_platform::pointer::wear(self.st.cfg.pointer.wear(self.st.pal.dark, self.st.accent, moves));
+            let mut wear = self.st.cfg.pointer.wear(self.st.pal.dark, self.st.accent, moves);
+            wear.iter_mut().for_each(|w| w.badges &= !self.game);
+            smooth_platform::pointer::wear(wear);
         }
     }
     /// Without transparency in Windows there is nothing to blur, and a contrast theme wants a plain background.
@@ -2276,7 +2282,7 @@ impl App {
         keys::SEARCH.store(g.search_key, Relaxed);
         keys::DESKTOPS.store(on && g.win_key && g.desktop_keys, Relaxed);
         keys::NOTES.store(on && self.st.cfg.home.notifications, Relaxed);
-        let locks = self.st.cfg.pill.changes;
+        let locks = self.st.cfg.pill.changes || self.st.cfg.pointer.on && self.st.cfg.pointer.badges;
         keys::LOCKS.store(on && locks, Relaxed);
         if win_only || alt_tab || on && (g.win_key || g.media_keys || clips || locks) {
             keys::start(self.link.post(Msg::Key));

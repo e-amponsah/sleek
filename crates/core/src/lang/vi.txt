@@ -450,6 +450,7 @@ Softness = Độ mềm
 Ring on a click = Vòng tròn khi nhấp
 Arrows when scrolling = Mũi tên khi cuộn
 Shake to find it = Lắc để tìm
+Caps Lock and language next to text = Caps Lock và ngôn ngữ cạnh văn bản
 Tint = Sắc độ
 How strongly the glass is coloured = Độ đậm của màu kính
 Shadows = Bóng đổ

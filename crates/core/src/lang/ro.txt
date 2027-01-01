@@ -447,6 +447,7 @@ Softness = Finețe
 Ring on a click = Inel la clic
 Arrows when scrolling = Săgeți la derulare
 Shake to find it = Scuturați pentru a-l găsi
+Caps Lock and language next to text = Caps Lock și limba lângă text
 Tint = Nuanță
 How strongly the glass is coloured = Cât de tare e colorată sticla
 Shadows = Umbre

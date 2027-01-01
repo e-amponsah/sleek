@@ -433,6 +433,9 @@ The window is small, and is given its place and its picture in one call (`Update
 shape is drawn once; on the way it is only bent, by the matrix of `Glide::pose`. Movement comes as raw input, as a hook could hold up the mouse
 for everybody. It is asked for only while gliding or an effect is on. At rest the thread sleeps.
 
+The badge over text (`Tag`) has its window only while Caps Lock is on or a language was just changed. Many programs hide the pointer
+while somebody types, so a pointer that was over text and has not moved since still counts as being there. It never learns which keys are pressed.
+
 ## Virtual desktops
 
 The public interface of Windows (`IVirtualDesktopManager`) only tells on which desktop a window is. Those that can do more are private and

@@ -447,6 +447,7 @@ Softness = 부드러움
 Ring on a click = 클릭할 때 고리 표시
 Arrows when scrolling = 스크롤할 때 화살표 표시
 Shake to find it = 흔들어서 찾기
+Caps Lock and language next to text = 텍스트 옆에 Caps Lock과 언어 표시
 Tint = 색조
 How strongly the glass is coloured = 유리의 색상 강도
 Shadows = 그림자

@@ -450,6 +450,7 @@ Softness = Mykhet
 Ring on a click = Ring ved klikk
 Arrows when scrolling = Piler ved rulling
 Shake to find it = Rist for å finne den
+Caps Lock and language next to text = Caps Lock og språk ved teksten
 Tint = Toning
 How strongly the glass is coloured = Hvor sterkt glasset farges
 Shadows = Skygger

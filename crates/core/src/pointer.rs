@@ -77,8 +77,69 @@ pub struct Wear {
     pub scroll: bool,
     /// Large for a moment when the mouse is shaken.
     pub shake: bool,
+    /// What is good to know while typing, next to the pointer over text.
+    pub badges: bool,
+    /// Whether things may come and go softly.
+    pub moves: bool,
     /// The colour of the ring and the wheel.
     pub accent: Color,
+}
+
+/// Letters somebody else has drawn: how much of each pixel is covered.
+#[derive(Clone, Default)]
+pub struct Letters {
+    pub w: u32,
+    pub h: u32,
+    pub cover: Vec<u8>,
+}
+/// The sign of Caps Lock in a field of 10 by 12.
+const CAPS: [&str; 2] = ["M 5 0 L 10 5.4 L 7.2 5.4 L 7.2 8.4 L 2.8 8.4 L 2.8 5.4 L 0 5.4 L 5 0", "M 2.8 10 L 7.2 10 L 7.2 11.8 L 2.8 11.8 L 2.8 10"];
+/// The badge: the sign of Caps Lock, the letters of a language, or both. `s` is the size of things on the screen.
+pub fn badge(caps: bool, word: Option<&Letters>, s: f32, accent: Color) -> crate::glide::Cast {
+    let (pad, sign, gap, high) = (6.0 * s, 10.0 * s, 5.0 * s, (20.0 * s).round());
+    let wide = word.map_or(0.0, |l| l.w as f32);
+    let inner = if caps { sign } else { 0.0 } + if caps && wide > 0.0 { gap } else { 0.0 } + wide;
+    let w = (inner + 2.0 * pad).round().max(high);
+    let left = ((w - inner) / 2.0).round();
+    let (round, line) = (6.5 * s, s.max(1.0));
+    let arrow: Vec<Part> = if caps { CAPS.iter().map(|d| Part::Area(path(d))).collect() } else { vec![] };
+    let at = (
+        (left
+            + if caps && wide > 0.0 {
+                sign + gap
+            } else if caps {
+                sign
+            } else {
+                0.0
+            }) as i32,
+        ((high - word.map_or(0.0, |l| l.h as f32)) / 2.0).round() as i32,
+    );
+    let (white, ground) = (rgb(0xffffff), rgb(0x1d1e24));
+    let covers = |d: f32| (0.5 - d).clamp(0.0, 1.0);
+    let (w, h) = (w as i32, high as i32);
+    let mut bgra = Vec::with_capacity((w * h * 4) as usize);
+    for i in 0..w * h {
+        let (px, py) = (i % w, i / w);
+        let (x, y) = (px as f32 + 0.5, py as f32 + 0.5);
+        let (qx, qy) = ((x - w as f32 / 2.0).abs() - w as f32 / 2.0 + round, (y - high / 2.0).abs() - high / 2.0 + round);
+        let d = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - round;
+        let mut px4 = [0.0; 4];
+        over(&mut px4, ground, 0.94 * covers(d));
+        // It would be lost on something dark.
+        over(&mut px4, white, 0.22 * covers(d) * (1.0 - covers(d + line)));
+        if caps {
+            over(&mut px4, accent, covers(distance(&arrow, ((x - left) / s, (y - (high - 11.8 * s) / 2.0) / s)) * s));
+        }
+        if let Some(l) = word {
+            let (u, v) = (px - at.0, py - at.1);
+            if (0..l.w as i32).contains(&u) && (0..l.h as i32).contains(&v) {
+                over(&mut px4, white, l.cover[(v as u32 * l.w + u as u32) as usize] as f32 / 255.0);
+            }
+        }
+        let [r, g, b, a] = px4;
+        bgra.extend([b * a, g * a, r * a, a].map(|v| (v * 255.0 + 0.5) as u8));
+    }
+    crate::glide::Cast { x: 0, y: 0, w: w as u32, h: h as u32, bgra }
 }
 
 /// Pixels for each unit of the outlines, where the pointer of Windows is as large as it is at first.
@@ -451,6 +512,21 @@ mod tests {
     fn the_unseen_one_is_empty() {
         for style in STYLES {
             assert!(draw(Shape::Unseen, &look(*style, 0xffffff), 1.5, 0.0).bgra.iter().all(|b| *b == 0), "{style:?}");
+        }
+    }
+    #[test]
+    fn a_badge_has_room_for_all_it_says() {
+        let word = Letters { w: 15, h: 12, cover: vec![255; 15 * 12] };
+        for s in [1.0, 1.25, 1.5, 2.0, 3.0] {
+            let [caps, lang, both] = [(true, None), (false, Some(&word)), (true, Some(&word))].map(|(c, w)| badge(c, w, s, rgb(0xffb443)));
+            assert!(caps.w < both.w && lang.w < both.w && caps.h == both.h, "{s}");
+            for c in [&caps, &lang, &both] {
+                assert_eq!(c.bgra.len(), (c.w * c.h * 4) as usize);
+                // Colours are multiplied by how much shows, and the corners are round.
+                assert!(c.bgra[3] < 60 && c.bgra.chunks(4).all(|p| p[..3].iter().all(|v| *v <= p[3])), "{s}");
+            }
+            // All of the word is there.
+            assert!(lang.bgra.chunks(4).filter(|p| p[..3].iter().all(|v| *v > 250)).count() >= 15 * 12);
         }
     }
     #[test]

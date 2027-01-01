@@ -454,6 +454,7 @@ Softness = نرمی
 Ring on a click = حلقه هنگام کلیک
 Arrows when scrolling = پیکان هنگام پیمایش
 Shake to find it = برای یافتن تکان دهید
+Caps Lock and language next to text = Caps Lock و زبان در کنار متن
 Tint = غلظت رنگ
 How strongly the glass is coloured = میزان رنگ‌گرفتگی شیشه
 Shadows = سایه‌ها

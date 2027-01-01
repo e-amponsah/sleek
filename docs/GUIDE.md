@@ -80,7 +80,8 @@ of their own, such as games, keep theirs. Switch it on under *Settings → Mouse
 
 It stays exactly where the mouse is, or glides softly after it. A click lands where the mouse is, also while the pointer is still on its way. Once the mouse
 stops, or is above Start or in a game, the pointer is the exact one again. You can also have a ring where you click, small arrows that show which way
-you scroll, and a pointer that grows when you shake the mouse, so that you find it again. Nothing of this moves when Windows is told to show no animations.
+you scroll, and a pointer that grows when you shake the mouse, so that you find it again. Over text, a small badge next to the
+pointer shows that Caps Lock is on, and for a moment which language the keyboard has changed to. Nothing of this moves when Windows is told to show no animations.
 
 Colours follow the wallpaper. There is a dark and a light theme, keyboard control everywhere, names and values for screen readers,
 and no movement when Windows is told to show no animations, or when you switch them off in Sleek alone.

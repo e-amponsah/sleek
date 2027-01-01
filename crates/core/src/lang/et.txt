@@ -449,6 +449,7 @@ Softness = Pehmus
 Ring on a click = Rõngas klõpsamisel
 Arrows when scrolling = Nooled kerimisel
 Shake to find it = Raputa, et see leida
+Caps Lock and language next to text = Caps Lock ja keel teksti kõrval
 Tint = Toon
 How strongly the glass is coloured = Kui tugevalt klaasi värvitakse
 Shadows = Varjud

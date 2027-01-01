@@ -449,6 +449,7 @@ Softness = Yumuşaklık
 Ring on a click = Tıklayınca halka
 Arrows when scrolling = Kaydırırken oklar
 Shake to find it = Bulmak için salla
+Caps Lock and language next to text = Metnin yanında Caps Lock ve dil
 Tint = Renk yoğunluğu
 How strongly the glass is coloured = Camın ne kadar renkli görüneceğini belirler
 Shadows = Gölgeler

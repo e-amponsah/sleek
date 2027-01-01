@@ -5,7 +5,7 @@
 //! rest in the same place, the pointer of Windows is the whole one again and the window is gone.
 use crate::util::{self, Monitor};
 use smooth_core::glide::{cast, Cast, Effect, Glide, Mouse, Shake, Sheet};
-use smooth_core::pointer::{bytes, draw, Look, Shape, Wear, UNIT};
+use smooth_core::pointer::{badge, bytes, draw, Letters, Look, Shape, Wear, UNIT};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -25,6 +25,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 enum Cmd {
     Wear(Option<Wear>),
     Again,
+    Caps(bool),
+    Language(String),
     Off(Sender<()>),
 }
 /// Nothing runs before the first time it is switched on.
@@ -55,6 +57,14 @@ pub fn wear(wear: Option<Wear>) {
 /// Windows may have put its own back, or a screen is another size now.
 pub fn again() {
     send(Cmd::Again);
+}
+/// Caps Lock is on from now, or off.
+pub fn caps(on: bool) {
+    send(Cmd::Caps(on));
+}
+/// The keyboard has changed to the language with these letters.
+pub fn language(short: &str) {
+    send(Cmd::Language(short.into()));
 }
 /// Back to the one of Windows, and only returns when it is there. Does nothing if it was never another one.
 pub fn off() {
@@ -183,7 +193,8 @@ impl Layer {
         }
         true
     }
-    fn show(&mut self, c: &Cast) {
+    /// `seen` is how much of it, from 0 to 1.
+    fn show(&mut self, c: &Cast, seen: f32) {
         if !self.room(c.w.max(c.h)) {
             return;
         }
@@ -192,7 +203,7 @@ impl Layer {
             for (y, row) in c.bgra.chunks_exact(c.w as usize * 4).enumerate() {
                 std::ptr::copy_nonoverlapping(row.as_ptr(), self.bits.add(y * self.side as usize * 4), row.len());
             }
-            let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8, ..Default::default() };
+            let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, SourceConstantAlpha: (seen * 255.0 + 0.5) as u8, AlphaFormat: AC_SRC_ALPHA as u8, ..Default::default() };
             let (at, size) = (POINT { x: c.x, y: c.y }, SIZE { cx: c.w as i32, cy: c.h as i32 });
             let _ = UpdateLayeredWindow(self.h, None, Some(&at), Some(&size), Some(self.dc), Some(&POINT::default()), COLORREF(0), Some(&blend), ULW_ALPHA);
             // A menu that has opened since is above it, and there is no other pointer to be seen.
@@ -296,6 +307,133 @@ struct Flight {
     rest: Option<Instant>,
 }
 
+/// How long another language is told.
+const LANGUAGE: Duration = Duration::from_millis(1600);
+/// How long the badge takes to come or go, in seconds.
+const FADE: f32 = 0.13;
+/// How often to see whether the pointer is another one, while the mouse rests and there is something to tell.
+const GLANCE: u32 = 300;
+
+/// Caps Lock, the letters of a language, the size in percent, and the colour.
+type Says = (bool, String, u32, [u8; 3]);
+
+/// What is told next to the pointer over text. Without anything to tell there is no window and nobody listens to the mouse.
+#[derive(Default)]
+struct Tag {
+    caps: bool,
+    word: Option<(String, Instant)>,
+    layer: Option<Layer>,
+    /// What it says, how large, and the picture of that.
+    picture: Option<(Says, Cast)>,
+    /// How much of it is there, when that was, and what is on the screen.
+    seen: f32,
+    last: Option<Instant>,
+    shown: Option<(i32, i32, u8)>,
+    /// Whether the pointer was the one for text when it was last seen, and where.
+    text: Option<POINT>,
+    moved: Option<Instant>,
+}
+impl Tag {
+    fn tells(&self, w: Option<Wear>) -> bool {
+        w.is_some_and(|w| w.badges) && (self.caps || self.word.is_some() || self.seen > 0.0)
+    }
+    /// Whether the mouse is over text. Many programs hide the pointer while somebody types, and that is just when this counts.
+    fn over_text(&mut self) -> bool {
+        let mut c = CURSORINFO { cbSize: size_of::<CURSORINFO>() as u32, ..Default::default() };
+        if unsafe { GetCursorInfo(&mut c) }.is_err() {
+            return false;
+        }
+        if c.flags == CURSOR_SHOWING {
+            let text = unsafe { LoadCursorW(None, IDC_IBEAM) }.is_ok_and(|h| h == c.hCursor);
+            self.text = text.then_some(c.ptScreenPos);
+        } else if c.flags.0 != 0 || self.text != Some(c.ptScreenPos) {
+            // A finger or a pen, or somebody who never wants to see it there.
+            self.text = None;
+        }
+        self.text.is_some()
+    }
+    /// Next to the pointer, which is there. Returns whether it has to be looked at again at once.
+    fn step(&mut self, w: Wear, (x, y): (f32, f32), screen: Option<&Monitor>) -> bool {
+        if self.word.as_ref().is_some_and(|(_, since)| since.elapsed() > LANGUAGE) {
+            self.word = None;
+        }
+        let says = self.caps || self.word.is_some();
+        let over = says && self.over_text();
+        let dt = self.last.replace(Instant::now()).map_or(0.0, |l| l.elapsed().as_secs_f32()).clamp(0.004, 0.03);
+        let to = over as u8 as f32;
+        self.seen = if w.moves { self.seen + (to - self.seen).clamp(-dt / FADE, dt / FADE) } else { to };
+        let Some(layer) = &mut self.layer else { return false };
+        if self.seen <= 0.0 {
+            self.shown = None;
+            layer.hide();
+            return false;
+        }
+        let s = screen.map_or(1.0, |m| m.scale) * w.look.size.clamp(1.0, 1.6);
+        if says {
+            let word = self.word.as_ref().map_or(String::new(), |l| l.0.clone());
+            let is = (self.caps, word, (s * 100.0) as u32, [w.accent.r, w.accent.g, w.accent.b].map(|v| (v * 255.0) as u8));
+            if self.picture.as_ref().is_none_or(|p| p.0 != is) {
+                let letters = (!is.1.is_empty()).then(|| letters(&is.1, (12.5 * s).round() as i32));
+                self.picture = Some((is.clone(), badge(is.0, letters.as_ref(), s, w.accent)));
+                self.shown = None;
+            }
+        }
+        let Some((_, c)) = &mut self.picture else { return false };
+        // To the right and below, or where there is room. It rises a little as it comes.
+        let away = (11.0 * s, 9.0 * s + (1.0 - self.seen) * 4.0 * s);
+        let (wide, high) = (c.w as f32, c.h as f32);
+        let (right, bottom) = screen.map_or((f32::MAX, f32::MAX), |m| ((m.x + m.w) as f32, (m.y + m.h) as f32));
+        c.x = if x + away.0 + wide > right { x - away.0 - wide } else { x + away.0 }.round() as i32;
+        c.y = if y + away.1 + high > bottom { y - away.1 - high } else { y + away.1 }.round() as i32;
+        let now = (c.x, c.y, (self.seen * 255.0) as u8);
+        if self.shown != Some(now) {
+            self.shown = Some(now);
+            self.moved = Some(Instant::now());
+            layer.show(c, self.seen);
+        }
+        self.seen != to || self.moved.is_some_and(|m| m.elapsed() < Duration::from_millis(60))
+    }
+    /// How long nothing needs to be done, in milliseconds.
+    fn rests(&self) -> u32 {
+        match (&self.layer, &self.word) {
+            (None, _) => u32::MAX,
+            (_, Some((_, since))) => (LANGUAGE.saturating_sub(since.elapsed()).as_millis() as u32 + 1).min(GLANCE),
+            _ => GLANCE,
+        }
+    }
+}
+/// Letters as Windows draws them, that many pixels large.
+fn letters(s: &str, size: i32) -> Letters {
+    let mut text: Vec<u16> = s.encode_utf16().collect();
+    unsafe {
+        let dc = CreateCompatibleDC(None);
+        let font = CreateFontW(-size, 0, 0, 0, 600, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, 0, w!("Segoe UI"));
+        let old = SelectObject(dc, font.into());
+        let mut r = RECT::default();
+        DrawTextW(dc, &mut text, &mut r, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+        let (w, h) = (r.right.clamp(1, 512), r.bottom.clamp(1, 512));
+        let head = BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: w, biHeight: -h, biPlanes: 1, biBitCount: 32, ..Default::default() };
+        let mut bits = std::ptr::null_mut();
+        let mut cover = vec![0; (w * h) as usize];
+        if let Ok(b) = CreateDIBSection(Some(dc), &BITMAPINFO { bmiHeader: head, ..Default::default() }, DIB_RGB_COLORS, &mut bits, None, 0) {
+            let was = SelectObject(dc, b.into());
+            SetTextColor(dc, COLORREF(0xffffff));
+            SetBkMode(dc, TRANSPARENT);
+            DrawTextW(dc, &mut text, &mut r, DT_SINGLELINE | DT_NOPREFIX);
+            let _ = GdiFlush();
+            // White on black, so any of the colours says how much is covered.
+            let px = std::slice::from_raw_parts(bits as *const u8, cover.len() * 4);
+            cover.iter_mut().zip(px.as_chunks::<4>().0).for_each(|(c, p)| *c = p[1]);
+            SelectObject(dc, was);
+            let _ = DeleteObject(b.into());
+        }
+        SelectObject(dc, old);
+        let _ = DeleteObject(font.into());
+        let _ = DeleteDC(dc);
+        Letters { w: w as u32, h: h as u32, cover }
+    }
+}
+
 struct Worker {
     wear: Option<Wear>,
     screens: Vec<Monitor>,
@@ -311,6 +449,9 @@ struct Worker {
     started: Instant,
     shaken: bool,
     running: Option<(Effect, Instant, POINT)>,
+    /// The window that is told of the mouse.
+    told: Option<HWND>,
+    tag: Tag,
 }
 impl Worker {
     /// What is to be put on, and the size of it.
@@ -327,11 +468,20 @@ impl Worker {
         if any != self.pointer.is_some() {
             self.land();
             self.pointer = if any { Layer::new() } else { None };
-            listen(self.pointer.as_ref().map(|l| l.h));
         }
         if effects != self.effect.is_some() {
             self.effect = if effects { Layer::new() } else { None };
             self.running = None;
+        }
+        let tells = self.tag.tells(self.wear);
+        if tells != self.tag.layer.is_some() {
+            self.tag.layer = if tells { Layer::new() } else { None };
+            (self.tag.seen, self.tag.shown) = (0.0, None);
+        }
+        let to = self.pointer.as_ref().or(self.tag.layer.as_ref()).map(|l| l.h);
+        if to != self.told {
+            self.told = to;
+            listen(to);
         }
         if !self.wear.is_some_and(|w| w.shake) {
             (self.shake, self.shaken) = Default::default();
@@ -426,7 +576,7 @@ impl Worker {
         let (now, was) = (&self.sheets[&(f.shape, large)], &self.sheets[&(f.before, large)]);
         let both = [(now, f.turned), (was, 1.0 - f.turned)];
         let first = !layer.shown;
-        layer.show(&cast(&pose, if f.turned < 1.0 { &both } else { &both[..1] }));
+        layer.show(&cast(&pose, if f.turned < 1.0 { &both } else { &both[..1] }), 1.0);
         if first {
             let _ = unsafe { DwmFlush() };
         }
@@ -434,6 +584,15 @@ impl Worker {
             set.put(f.shape, true, true);
         }
         true
+    }
+    fn tell(&mut self) -> bool {
+        let Some(w) = self.wear.filter(|_| self.tag.layer.is_some()) else { return false };
+        let mut p = POINT::default();
+        let _ = unsafe { GetCursorPos(&mut p) };
+        let on = self.screens.iter().find(|m| (m.x..m.x + m.w).contains(&p.x) && (m.y..m.y + m.h).contains(&p.y));
+        // It stays with the one that can be seen.
+        let at = self.flight.as_ref().map(|f| f.glide.pose()).map_or((p.x as f32, p.y as f32), |p| (p.x, p.y));
+        self.tag.step(w, at, on.or(self.screens.first()))
     }
     fn flash(&mut self) -> bool {
         let (Some((e, since, at)), Some(w), Some(layer)) = (self.running, self.wear, &mut self.effect) else { return false };
@@ -445,7 +604,7 @@ impl Worker {
         }
         let at = if e == Effect::Ring { at } else { real().0 };
         let scale = self.set.as_ref().map_or(1.0, |s| s.scale) * w.look.size;
-        layer.show(&e.cast((at.x as f32 + 0.5, at.y as f32 + 0.5), t, UNIT * scale, w.accent));
+        layer.show(&e.cast((at.x as f32 + 0.5, at.y as f32 + 0.5), t, UNIT * scale, w.accent), 1.0);
         true
     }
 }
@@ -469,6 +628,8 @@ fn work(from: Receiver<Cmd>) {
         started: now,
         shaken: false,
         running: None,
+        told: None,
+        tag: Tag::default(),
     };
     loop {
         while let Ok(c) = from.try_recv() {
@@ -482,8 +643,11 @@ fn work(from: Receiver<Cmd>) {
                     if w.and_then(|w| w.glide) != k.wear.and_then(|w| w.glide) {
                         k.land();
                     }
+                    if w.is_some_and(|w| w.badges) && !k.wear.is_some_and(|w| w.badges) {
+                        // From now on it is told.
+                        k.tag.caps = unsafe { GetKeyState(VK_CAPITAL.0 as i32) } & 1 != 0;
+                    }
                     k.wear = w;
-                    k.arrange();
                 }
                 Cmd::Again => {
                     (k.screens, k.base) = (util::monitors(), chosen());
@@ -491,6 +655,8 @@ fn work(from: Receiver<Cmd>) {
                         s.on = Default::default();
                     }
                 }
+                Cmd::Caps(on) => k.tag.caps = on,
+                Cmd::Language(short) => k.tag.word = Some((short, Instant::now())),
                 Cmd::Off(done) => {
                     (k.wear, k.set, k.flight) = (None, None, None);
                     k.arrange();
@@ -502,6 +668,7 @@ fn work(from: Receiver<Cmd>) {
         if let Some(w) = k.wear {
             k.dress(w);
         }
+        k.arrange();
         let n = news();
         k.hear(&n);
         // A mouse that is no longer moved is not shaken either, and nobody would say so.
@@ -509,7 +676,7 @@ fn work(from: Receiver<Cmd>) {
             k.shaken = k.shake.step(real().0.x as f32 / scale(&k.screens), k.started.elapsed().as_secs_f64());
         }
         let flies = k.fly(n.clicked);
-        let busy = flies | k.flash();
+        let busy = flies | k.flash() | k.tell();
         // One shape after the other, so that nothing has to wait for all of them.
         let kept = k.pointer.is_some();
         let left = k.set.as_mut().is_some_and(|s| {
@@ -535,6 +702,7 @@ fn work(from: Receiver<Cmd>) {
         } else {
             u32::MAX
         };
+        let wait = wait.min(k.tag.rests());
         unsafe { MsgWaitForMultipleObjects(None, false, wait, QS_ALLINPUT) };
     }
 }

@@ -448,6 +448,7 @@ Softness = やわらかさ
 Ring on a click = クリック時に輪を表示
 Arrows when scrolling = スクロール時に矢印を表示
 Shake to find it = 振って見つける
+Caps Lock and language next to text = テキストの横に Caps Lock と言語を表示
 Tint = 色の濃さ
 How strongly the glass is coloured = ガラスに色を付ける強さ
 Shadows = 影

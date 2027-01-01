@@ -454,6 +454,7 @@ Softness = النعومة
 Ring on a click = حلقة عند النقر
 Arrows when scrolling = أسهم عند التمرير
 Shake to find it = هزّ الماوس للعثور عليه
+Caps Lock and language next to text = Caps Lock واللغة بجانب النص
 Tint = الصبغة
 How strongly the glass is coloured = شدة لون الزجاج
 Shadows = الظلال

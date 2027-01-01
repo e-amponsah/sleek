@@ -450,6 +450,7 @@ Softness = ความนุ่มนวล
 Ring on a click = วงแหวนเมื่อคลิก
 Arrows when scrolling = ลูกศรเมื่อเลื่อนหน้าจอ
 Shake to find it = เขย่าเพื่อค้นหา
+Caps Lock and language next to text = Caps Lock และภาษาข้างข้อความ
 Tint = ความเข้มสี
 How strongly the glass is coloured = กำหนดความเข้มของสีกระจก
 Shadows = เงา

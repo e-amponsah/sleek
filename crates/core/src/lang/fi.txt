@@ -450,6 +450,7 @@ Softness = Pehmeys
 Ring on a click = Rengas napsautettaessa
 Arrows when scrolling = Nuolet vieritettäessä
 Shake to find it = Löydä ravistamalla
+Caps Lock and language next to text = Caps Lock ja kieli tekstin vieressä
 Tint = Sävy
 How strongly the glass is coloured = Kuinka voimakkaasti lasi värjätään
 Shadows = Varjot

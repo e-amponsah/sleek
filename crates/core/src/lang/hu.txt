@@ -446,6 +446,7 @@ Softness = Lágyság
 Ring on a click = Gyűrű kattintáskor
 Arrows when scrolling = Nyilak görgetéskor
 Shake to find it = Rázza meg, hogy megtalálja
+Caps Lock and language next to text = Caps Lock és nyelv a szöveg mellett
 Tint = Árnyalat
 How strongly the glass is coloured = Milyen erősen színezett az üveg
 Shadows = Árnyékok

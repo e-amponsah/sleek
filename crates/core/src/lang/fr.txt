@@ -451,6 +451,7 @@ Softness = Souplesse
 Ring on a click = Anneau au clic
 Arrows when scrolling = Flèches au défilement
 Shake to find it = Secouer pour le retrouver
+Caps Lock and language next to text = Caps Lock et langue à côté du texte
 Tint = Teinte
 How strongly the glass is coloured = Intensité de la teinte du verre
 Shadows = Ombres

@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.3.0
+
+### New
+
+- With the mouse pointer of Sleek, a small badge next to text shows that Caps Lock is on, and for a moment which language the keyboard
+  has changed to. It is under Settings → Mouse pointer.
+
 ## 0.2.0
 
 ### New

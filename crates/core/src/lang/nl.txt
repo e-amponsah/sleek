@@ -450,6 +450,7 @@ Softness = Zachtheid
 Ring on a click = Ring bij een klik
 Arrows when scrolling = Pijlen bij het scrollen
 Shake to find it = Schudden om hem te vinden
+Caps Lock and language next to text = Caps Lock en taal naast tekst
 Tint = Tint
 How strongly the glass is coloured = Hoe sterk het glas gekleurd is
 Shadows = Schaduwen

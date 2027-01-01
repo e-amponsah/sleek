@@ -448,6 +448,7 @@ Softness = Kelembutan
 Ring on a click = Cincin saat mengeklik
 Arrows when scrolling = Panah saat menggulir
 Shake to find it = Goyangkan untuk menemukannya
+Caps Lock and language next to text = Caps Lock dan bahasa di samping teks
 Tint = Rona
 How strongly the glass is coloured = Seberapa kuat kaca diwarnai
 Shadows = Bayangan

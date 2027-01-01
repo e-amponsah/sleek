@@ -451,6 +451,7 @@ Softness = Švelnumas
 Ring on a click = Žiedas spustelėjus
 Arrows when scrolling = Rodyklės slenkant
 Shake to find it = Papurtykite, kad rastumėte
+Caps Lock and language next to text = Caps Lock ir kalba šalia teksto
 Tint = Atspalvis
 How strongly the glass is coloured = Kaip stipriai nuspalvintas stiklas
 Shadows = Šešėliai

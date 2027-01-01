@@ -448,6 +448,7 @@ Softness = 柔和度
 Ring on a click = 点击时显示圆环
 Arrows when scrolling = 滚动时显示箭头
 Shake to find it = 晃动以找到它
+Caps Lock and language next to text = 在文本旁显示大写锁定和语言
 Tint = 着色强度
 How strongly the glass is coloured = 调整玻璃的颜色浓度
 Shadows = 阴影
