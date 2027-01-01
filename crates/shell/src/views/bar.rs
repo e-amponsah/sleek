@@ -1199,6 +1199,10 @@ fn song(ui: &mut Ui, st: &State, t: &smooth_platform::media::Track, r: Rect) {
 
 /// What stays of a title at least, however full the bar is.
 const TITLE: f32 = 76.0;
+/// How wide words are when they give the other islands the room these need, but never less than `least`.
+fn spare(ctx: Ctx, w: f32, least: f32) -> f32 {
+    (w - ctx.less).max(w.min(least))
+}
 /// How wide the words of a song may be. One width for all of them, or the neighbours would move with every line.
 const LYRIC: f32 = 300.0;
 /// Whether the pill shows the words of the song.
@@ -1251,7 +1255,7 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
                 f.gap(18.0);
                 f.add(8.0, |ui, r| ui.p.circle(r.cx(), r.cy(), 3.5, c.accent));
                 f.gap(9.0);
-                f.add(w.min(WORDS_W), |ui, r| ui.text(&words, r, 13.5, 600, c.text));
+                f.add(spare(ctx, w.min(WORDS_W), TITLE), |ui, r| ui.text(&words, r, 13.5, 600, c.text));
                 f.gap(20.0);
             }
         },
@@ -1273,7 +1277,7 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
                 _ => plural(n, "agent at work", "agents at work"),
             };
             let w = f.sh.measure(&title, 13.0, 600, None).0.ceil() + 2.0;
-            f.add(w.clamp(60.0, 230.0), |ui, r| {
+            f.add(spare(ctx, w.clamp(60.0, 230.0), TITLE), |ui, r| {
                 if n > 1 {
                     return ui.text(&title, r, 13.0, 600, if waits { c.warn } else { c.text });
                 }
@@ -1303,11 +1307,10 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
             });
             f.gap(10.0);
             let w = f.sh.measure(&t.title, 13.0, 600, None).0.max(f.sh.measure(&t.artist, 11.5, 400, None).0).ceil() + 2.0;
-            let shown = w.clamp(60.0, 210.0);
-            let shown = (shown - ctx.less).max(shown.min(TITLE));
+            let shown = spare(ctx, w.clamp(60.0, 210.0), TITLE);
             let Some(keys) = st.keys.filter(|k| k.monitor == ctx.monitor && st.cfg.pill.keys) else {
                 if singing(st) {
-                    f.add(LYRIC.min(ctx.w * 0.16), |ui, r| sung(ui, st, t, r));
+                    f.add(spare(ctx, LYRIC.min(ctx.w * 0.16), TITLE), |ui, r| sung(ui, st, t, r));
                 } else {
                     f.add(shown, |ui, r| song(ui, st, t, r));
                 }
@@ -1317,7 +1320,8 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
                 return;
             };
             // The keys take the place of the wave, and what else they need from the title. If too little is left of that, all of it.
-            let room = keys.width - COVER;
+            let width = spare(ctx, keys.width, COVER + 8.0 + 3.0 * KEY);
+            let room = width - COVER;
             let left = room - 3.0 * KEY - 14.0;
             let step = if left >= 84.0 {
                 f.add(left, |ui, r| song(ui, st, t, r));
@@ -1346,7 +1350,7 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
                     }
                 });
             }
-            f.x = keys.width;
+            f.x = width;
         }
         Pill::Timer => {
             let Some(t) = &st.timer else { return };
@@ -1391,6 +1395,7 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
             let body = n.body.replace('\n', " · ");
             let site = n.source.as_ref().map_or(0.0, |s| (f.sh.measure(s, 11.5, 400, None).0 + 10.0).min(165.0));
             let w = (f.sh.measure(&n.title, 13.5, 600, None).0 + site).max(f.sh.measure(&body, 12.5, 400, None).0).clamp(150.0, 330.0).ceil() + 2.0;
+            let w = spare(ctx, w, 152.0);
             f.add(w, |ui, r| {
                 ui.headline(if n.title.is_empty() { &n.app } else { &n.title }, n.source.as_deref(), rect(r.x, 11.0, r.w, 20.0), 13.5);
                 ui.text(if body.is_empty() { &n.app } else { &body }, rect(r.x, 31.0, r.w, 18.0), 12.5, 400, c.dim);
@@ -1473,18 +1478,18 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
         }
         Pill::Keyboard => {
             let Some(l) = st.keyboard.layout() else { return };
-            hint(f, g::KEYBOARD, &l.name, "", wide);
+            hint(f, ctx, g::KEYBOARD, &l.name, "", wide);
         }
         Pill::Hint => {
             let Some(Hint { glyph, what, how, .. }) = &st.hint else { return };
-            hint(f, *glyph, what, how, wide);
+            hint(f, ctx, *glyph, what, how, wide);
         }
         Pill::Next(start, title) => {
             let min = (start - st.now + 59) / 60;
             f.gap(16.0);
             f.icon(g::CALENDAR, 15.0, c.accent);
             f.gap(10.0);
-            let w = f.sh.measure(&title, 13.0, 600, None).0.min(210.0).ceil() + 1.0;
+            let w = spare(ctx, f.sh.measure(&title, 13.0, 600, None).0.min(210.0).ceil() + 1.0, TITLE);
             f.add(w, |ui, r| ui.text(&title, r, 13.0, 600, c.text));
             f.gap(8.0);
             f.text(&if min > 0 { tr("in {}").replace("{}", &format!("{min} {}", tr("min"))) } else { tr("now").to_string() }, 12.5, 400, c.dim);
@@ -1631,10 +1636,12 @@ fn lines(f: &mut Flow, time: &str, date: &str) {
 }
 
 /// What has changed, in the middle of the pill.
-fn hint(f: &mut Flow, glyph: char, what: &str, how: &str, wide: f32) {
+fn hint(f: &mut Flow, ctx: Ctx, glyph: char, what: &str, how: &str, wide: f32) {
     let c = f.c;
     let w = f.wide(what, 13.5, 600).min(230.0).ceil() + 1.0;
     let more = if how.is_empty() { 0.0 } else { 9.0 + f.wide(how, 12.5, 400).ceil() };
+    // On a tight bar it makes do with the room that was there.
+    let w = w.min(spare(ctx, w, TITLE).max(wide - 63.0 - more));
     let side = ((wide - 63.0 - w - more) / 2.0).max(0.0);
     f.gap(16.0 + side);
     f.icon(glyph, 16.0, c.dim);

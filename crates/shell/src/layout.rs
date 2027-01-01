@@ -583,6 +583,85 @@ mod tests {
         }
     }
     #[test]
+    fn whatever_the_pill_tells_fits_a_tight_bar() {
+        use crate::state::*;
+        use smooth_core::agents::{Agent, Phase};
+        use std::time::{Duration, Instant};
+        let sh = shared();
+        let long = "A rather long name that says more than there is room for";
+        let until = Instant::now() + Duration::from_secs(60);
+        let note = |title: &str| smooth_platform::notify::Note {
+            id: 1,
+            app: "Mail".into(),
+            aumid: String::new(),
+            title: title.into(),
+            body: title.into(),
+            at: 0,
+            face: None,
+            click: None,
+            source: None,
+            tray: None,
+            asks: false,
+        };
+        let hint = |what: &str, how| Some(Hint { glyph: 'x', what: what.into(), how, until });
+        let agent = Agent { id: "a".into(), title: long.into(), project: String::new(), run: String::new(), phase: Phase::Question, by: smooth_core::agents::Maker::T3, within: vec![] };
+        type Tell<'a> = (&'a str, bool, Box<dyn Fn(&mut State) + 'a>);
+        // `true`: it can make do with what the song leaves, so nobody has to go for it.
+        let all: Vec<Tell> = vec![
+            ("volume", true, Box::new(|st| st.volume_until = Some(until))),
+            ("volume of an app", true, Box::new(|st| (st.volume_until, st.louder) = (Some(until), Some(("a".into(), 0.5))))),
+            ("brightness", true, Box::new(|st| st.light = Some((0.5, until)))),
+            ("hint", true, Box::new(|st| st.hint = hint("Caps Lock", "On"))),
+            ("long hint", true, Box::new(|st| st.hint = hint(long, ""))),
+            ("keyboard", true, Box::new(|st| st.keyboard_until = Some(until))),
+            ("lyrics", true, Box::new(|st| st.lyrics = Some(vec![smooth_core::lyrics::Line { at: 0.0, text: long.into() }].into()))),
+            ("notification", false, Box::new(|st| st.toast = Some(Toast { note: note(long), until, to: To::Sender }))),
+            ("code", false, Box::new(|st| st.code = Some(Code { digits: "482913".into(), from: String::new(), copied: false, until }))),
+            ("timer", false, Box::new(|st| st.timer = Some(Timer::new(1500, true)))),
+            ("event", false, Box::new(|st| (st.track, st.own) = (None, vec![smooth_core::store::OwnEvent { title: long.into(), start: st.now + 600 }]))),
+            ("agent", true, Box::new(|st| (st.track, st.agents) = (None, Some(vec![agent.clone()])))),
+            ("rest", true, Box::new(|st| (st.track, st.cfg.pill.at_rest, st.cfg.pill.words) = (None, AtRest::Words, long.into()))),
+        ];
+        let playing = || {
+            let mut st = screen(1920.0, 1080.0).1;
+            spread(&mut st);
+            st.tasks.truncate(4);
+            st.track = Some(smooth_platform::media::Track { title: long.into(), ..tests::track("a", true) });
+            // The clock names it too, so it is there from the beginning.
+            (st.keyboard.layouts, st.keyboard.id) = (vec![smooth_core::keyboard::Layout { id: 1, name: long.into(), short: "EN".into(), ..Default::default() }], 1);
+            st
+        };
+        let names = |v: &[(Island, Rect)]| v.iter().map(|i| i.0).collect::<Vec<_>>();
+        let pill = |v: &[(Island, Rect)]| v.iter().find(|i| i.0 == Island::Pill).unwrap().1.w;
+        for (name, stays, tell) in &all {
+            for keys in [false, true] {
+                let (mut ctx, st) = (screen(1920.0, 1080.0).0, playing());
+                let v = islands(&st, &sh, &mut ctx, None);
+                let whole: f32 = v.iter().map(|i| i.1.w + GAP).sum::<f32>() - GAP + 2.0 * st.cfg.bar.distance;
+                for less in [0.0, 30.0, 80.0, 125.0] {
+                    let (mut ctx, mut st) = (ctx, playing());
+                    ctx.w = whole - less;
+                    let song = islands(&st, &sh, &mut ctx, None);
+                    assert_eq!(song.len(), v.len());
+                    if keys {
+                        // Pointed at: the keys have the room of the song, and still do when the bar gets tighter.
+                        st.keys = Some(Keys { monitor: 0, width: pill(&song), hold: false });
+                        assert_eq!(islands(&st, &sh, &mut ctx, None), song, "keys {less}");
+                        st.keys = Some(Keys { monitor: 0, width: pill(&v), hold: false });
+                        assert_eq!(names(&islands(&st, &sh, &mut ctx, None)), names(&song), "keys {less}");
+                        assert_eq!(bar::size(&st, &sh, ctx, Island::Pill).0, pill(&islands(&st, &sh, &mut ctx, None)), "keys {less}");
+                    }
+                    tell(&mut st);
+                    for _ in 0..2 {
+                        let now = islands(&st, &sh, &mut ctx, None);
+                        assert_eq!(bar::size(&st, &sh, ctx, Island::Pill).0, pill(&now), "{name} {less} is painted as wide as its place");
+                        assert!(!stays || names(&now) == names(&song), "{name} {less} sends nobody away: {:?}", names(&now));
+                    }
+                }
+            }
+        }
+    }
+    #[test]
     fn what_is_clicked_stays_longer_than_what_is_read() {
         let sh = shared();
         let (mut ctx, mut st) = screen(1000.0, 900.0);
