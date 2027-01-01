@@ -36,6 +36,8 @@ pub fn mirrored(st: &State) -> bool {
 /// in `ctx.apps`. `grown`: an island that has turned into a panel of that size; the others make room for it. Beside an
 /// upright bar there is room enough without that.
 pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f32, f32))>) -> Vec<(Island, Rect)> {
+    // All are measured as if there was room enough.
+    ctx.less = 0.0;
     let bar = &st.cfg.bar;
     let (edge, margin) = (bar.edge, bar.distance);
     let (width, grown) = (edge.turn((ctx.w, ctx.h)).0, grown.filter(|_| !edge.upright()));
@@ -57,7 +59,6 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
     let always = if bar.recycle_bin { 2.0 } else { 1.0 } * bar::SLOT;
     let owner = grown.map(|(i, _)| i);
     let (n, titles) = (st.tasks_on(ctx.monitor).len(), bar::titles(st, *ctx).1);
-    ctx.less = 0.0;
     loop {
         let others: f32 = items.iter().filter(|i| i.kind != Island::Apps).map(|i| i.w + GAP).sum();
         let (least, room) = (10.0 + always, width - margin * 2.0 - others - titles);
@@ -535,6 +536,11 @@ mod tests {
         let tight = islands(&st, &sh, &mut ctx, None);
         assert_eq!(tight.len(), wide.len(), "{tight:?}");
         assert!((60.0..=62.0).contains(&(pill(&wide) - pill(&tight))), "{tight:?}");
+        // It stays like that, and is painted as wide as it is.
+        for _ in 0..3 {
+            assert_eq!(islands(&st, &sh, &mut ctx, None), tight);
+            assert_eq!(bar::size(&st, &sh, ctx, Island::Pill).0, pill(&tight));
+        }
         // Some of it has to stay, so now an island goes.
         ctx.w = all - 180.0;
         let less = islands(&st, &sh, &mut ctx, None);
@@ -547,6 +553,34 @@ mod tests {
         let short = pill(&islands(&st, &sh, &mut ctx, None));
         ctx.less = 100.0;
         assert_eq!(bar::size(&st, &sh, ctx, Island::Pill).0, short);
+    }
+    #[test]
+    fn the_volume_takes_no_more_room_than_the_song_had() {
+        let sh = shared();
+        let (mut ctx, mut st) = screen(1920.0, 1080.0);
+        spread(&mut st);
+        st.tasks.truncate(4);
+        for title in ["A rather long name of a song (Official Video)", "Short"] {
+            st.track = Some(smooth_platform::media::Track { title: title.into(), ..crate::state::tests::track("a", true) });
+            let whole = {
+                ctx.w = 1920.0;
+                let v = islands(&st, &sh, &mut ctx, None);
+                v.iter().map(|i| i.1.w + GAP).sum::<f32>() - GAP + 2.0 * st.cfg.bar.distance
+            };
+            for less in [0.0, 5.0, 40.0, 100.0, 130.0] {
+                ctx.w = whole - less;
+                let song = islands(&st, &sh, &mut ctx, None);
+                st.volume_until = Some(std::time::Instant::now() + std::time::Duration::from_secs(60));
+                let loud = islands(&st, &sh, &mut ctx, None);
+                assert!(st.pill(0) == Pill::Volume);
+                // What is painted fits the place it gets.
+                let pill = loud.iter().find(|i| i.0 == Island::Pill).unwrap().1.w;
+                assert_eq!(bar::size(&st, &sh, ctx, Island::Pill).0, pill, "{title} {less}");
+                let names = |v: &[(Island, Rect)]| v.iter().map(|i| i.0).collect::<Vec<_>>();
+                assert_eq!(names(&loud), names(&song), "{title} {less}");
+                st.volume_until = None;
+            }
+        }
     }
     #[test]
     fn what_is_clicked_stays_longer_than_what_is_read() {

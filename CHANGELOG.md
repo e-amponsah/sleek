@@ -16,7 +16,8 @@ The first version of Sleek, made from Smooth 0.7.1.
 ### Better
 
 - On a nearly full bar the free space is the same on both sides of the middle islands.
-- A long title of a song gets shorter before an island has to leave the bar.
+- A long title of a song gets shorter before an island has to leave the bar, and scrolls by so that
+  all of it can be read, also while Windows saves energy.
 
 ### Fixed
 

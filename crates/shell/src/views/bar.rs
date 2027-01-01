@@ -1186,7 +1186,8 @@ fn song(ui: &mut Ui, st: &State, t: &smooth_platform::media::Track, r: Rect) {
     let full = ui.p.measure(&t.title, 13.0, 600);
     let (title, artist) = if t.artist.is_empty() { (r, None) } else { (rect(r.x, 6.0, r.w, 18.0), Some(rect(r.x, 23.0, r.w, 16.0))) };
     let style = Ui::style(13.0, 600, c.text, Align::Left);
-    if full > r.w && st.cfg.look.marquee && st.moves() && !st.saving() {
+    // Also while energy is saved: what does not fit could not be read otherwise, and there is a setting for it.
+    if full > r.w && st.cfg.look.marquee && st.moves() {
         ui.out.marquee = Some((title, t.title.clone(), style));
     } else {
         ui.p.text(&t.title, title, style);
@@ -1461,14 +1462,14 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
                 }
             };
             f.gap(12.0);
-            level(f, v, wide);
+            level(f, v, wide, ctx.less > 0.0);
         }
         Pill::Light => {
             let Some((v, _)) = st.light else { return };
             f.gap(16.0);
             f.icon(g::SUN, 16.0, c.text);
             f.gap(12.0);
-            level(f, v, wide);
+            level(f, v, wide, ctx.less > 0.0);
         }
         Pill::Keyboard => {
             let Some(l) = st.keyboard.layout() else { return };
@@ -1645,11 +1646,16 @@ fn hint(f: &mut Flow, glyph: char, what: &str, how: &str, wide: f32) {
     }
     f.gap(18.0 + side);
 }
-/// A line that shows how much, and the number.
-fn level(f: &mut Flow, v: f32, wide: f32) {
+/// A line that shows how much, and the number. On a `tight` bar it makes do with the room that was there.
+fn level(f: &mut Flow, v: f32, wide: f32, tight: bool) {
     let c = f.c;
     let room = wide - f.x - 29.0 - f.wide("100%", 13.0, 600).ceil();
-    f.add(if room < 80.0 { 130.0 } else { room }, |ui, r| {
+    let room = match tight {
+        true => room.max(40.0),
+        false if room < 80.0 => 130.0,
+        false => room,
+    };
+    f.add(room, |ui, r| {
         let b = rect(r.x, r.cy() - 3.0, r.w, 6.0);
         ui.p.fill(b, 3.0, c.track);
         ui.p.fill(rect(b.x, b.y, (b.w * v).max(if v > 0.0 { 6.0 } else { 0.0 }), b.h), 3.0, c.accent);

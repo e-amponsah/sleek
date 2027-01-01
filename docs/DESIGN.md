@@ -56,7 +56,7 @@ Windows 10 there is no *live*, and the wallpaper stands in. From there to Window
 (`util::see_behind`).
 
 While power is saved (`State::saving`, by default while Windows saves energy), the wallpaper takes the place of live glass, the springs are
-the calm ones, and nothing moves without end: no sound wave, no title that scrolls by. Windows says when that begins and ends; nobody asks it.
+the calm ones, and there is no sound wave. Only a title that is too long still scrolls by, as it could not be read otherwise. Windows says when that begins and ends; nobody asks it.
 
 In a contrast theme (`State::contrast`) every colour is one of the theme, the glass is solid and has no shadow, and `Palette::edge` is set:
 `Ui::plate` and `Ui::chosen` draw an outline then, where a faint fill would not be seen.
