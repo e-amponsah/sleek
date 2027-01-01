@@ -9,6 +9,7 @@ def rgb(h):
 
 SILK = open(HERE + '/silk.glsl').read()
 PAL = {
+    'amber': ['#0b0b0e', '#1d1e24', '#4a3a2a', '#c9772a', '#ffb443', '#fff0cf'],
     'violet': ['#07061a', '#160f45', '#33219a', '#6a48f2', '#b08cff', '#f3dcff'],
     'blue': ['#040a1c', '#0b1d50', '#1c3aa6', '#4468f2', '#97b0ff', '#e6ebff'],
     'plum': ['#0c0518', '#2a0f49', '#571f96', '#944af0', '#d295ff', '#ffdffb'],

@@ -205,7 +205,7 @@ pub enum Drawn {
     Dot(Color),
     /// The mark of Start.
     Mark,
-    /// The same as four plain squares.
+    /// Four plain squares.
     Squares,
 }
 impl Drawn {
@@ -630,19 +630,44 @@ pub fn letter(p: &Painter, c: &Palette, name: &str, r: Rect) {
 
 pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
     match d {
+/// The colour of the program itself, and what everything takes on while nothing else gives a colour.
+pub const AMBER: Color = smooth_core::color::rgb(0xffb443);
+
+/// The mark of the program: two blocks with one round shoulder each, where one is the other turned round. The same in every language.
+pub fn mark(p: &Painter, c: &Palette, r: Rect) {
+    let whole = |v: f32| (v * 2.0).round() / 2.0;
+    let (w, h, gap) = (whole(r.h * 0.90), whole(r.h * 0.44), whole(r.h * 0.10).max(1.5));
+    let (big, small) = (h * 0.86, h * 0.16);
+    let round = |x: f32, y: f32, r: f32, from: f32| (0..=12).map(move |i| (from + i as f32 / 12.0 * std::f32::consts::FRAC_PI_2).sin_cos()).map(move |(s, c)| (x + r * c, y + r * s));
+    let quarter = std::f32::consts::FRAC_PI_2;
+    let one: Vec<(f32, f32)> = round(big, big, big, 2.0 * quarter)
+        .chain(round(w - small, small, small, 3.0 * quarter))
+        .chain(round(w - small, h - small, small, 0.0))
+        .chain(round(small, h - small, small, quarter))
+        .collect();
+    let other = one.iter().map(|(x, y)| (w - x, 2.0 * h + gap - y)).collect();
+    let at = r.center(w, 2.0 * h + gap);
+    // On light glass the bright one would be too pale, and a contrast theme has colours of its own.
+    let low = if c.edge.is_some() {
+        c.accent
+    } else if c.dark {
+        AMBER
+    } else {
+        smooth_core::color::rgb(0xe88a00)
+    };
+    p.contours(&[one], at, c.text);
+    p.contours(&[other], at, low);
+}
+
         Drawn::Icon(b, o) => p.image_fit(b, r, *o),
         Drawn::Letter(n) => letter(p, c, n, r),
         Drawn::Dot(col) => p.fill(r, r.h / 2.0, *col),
-        // Four drops around a point, or four squares; the same in every language.
-        Drawn::Mark | Drawn::Squares => {
+        Drawn::Mark => mark(p, c, r.center(r.h * 0.62, r.h * 0.62)),
+        Drawn::Squares => {
             for (dx, dy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
                 let s = r.h * 0.285;
                 let q = rect(r.cx() + if dx < 0.0 { -s - 1.0 } else { 1.0 }, r.cy() + if dy < 0.0 { -s - 1.0 } else { 1.0 }, s, s);
-                let (round, colour) = match d {
-                    Drawn::Squares => (0.0, c.text),
-                    _ => (s * 0.38, if (dx * dy > 0.0) != p.mirrored() { c.accent } else { c.accent.mix(c.text, 0.55) }),
-                };
-                p.fill(q, round, colour);
+                p.fill(q, 0.0, c.text);
             }
         }
     }

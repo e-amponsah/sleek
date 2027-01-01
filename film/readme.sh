@@ -7,6 +7,7 @@ python=${PYTHON:-python}
 mkdir -p film/art film/layers film/out/views
 
 "$python" film/src/art.py
+"$python" film/src/icon.py film/art/icon.ico film/art/icon.png
 "$python" film/src/walls.py
 
 # The pictures
@@ -24,10 +25,10 @@ paint() {
     wait $!
 }
 top='set=bar.edge="top"'
-paint dark-music bar accent=#8b7bff "$top" open=pill-music
-for panel in quick home start; do paint "dark-$panel" bar accent=#8b7bff "$top" "open=$panel"; done
+paint dark-music bar accent=#ffb443 "$top" open=pill-music
+for panel in quick home start; do paint "dark-$panel" bar accent=#ffb443 "$top" "open=$panel"; done
 for panel in weather home start; do paint "light-$panel" bar light accent=#d9486f "open=$panel"; done
-for view in clips shot pill-shot; do paint "$view" "$view" accent=#8b7bff; done
+for view in clips shot pill-shot; do paint "$view" "$view" accent=#ffb443; done
 "$python" film/src/scenes.py "$views" docs/images
 
 # The loop
@@ -43,8 +44,8 @@ layers pill accent=#8b7bff scale=4 pill-music
 layers coral accent=#ff7d5c scale=4 bar
 layers mint accent=#2fd0b0 scale=4 bar
 layers light light accent=#d9486f scale=4 bar
-layers banner-violet accent=#8b7bff scale=8 bar pill-music pill-toast $volume
-layers banner-coral accent=#ff7d5c scale=8 bar pill-music pill-toast $volume
+layers banner-amber accent=#ffb443 scale=8 bar pill-music pill-toast $volume
+layers banner-rose accent=#ee5c93 scale=8 bar pill-music pill-toast $volume
 layers banner-mint accent=#2fd0b0 scale=8 bar pill-music pill-toast $volume
 "$python" film/src/banner.py film/out/banner.mp4
 ffmpeg -y -v error -i film/out/banner.mp4 -vf "fps=30,scale=1280:360:flags=lanczos" \

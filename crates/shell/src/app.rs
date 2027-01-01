@@ -1925,7 +1925,7 @@ impl App {
             Msg::Wallpaper(small, accent, blurred) => {
                 let other = replace_pictures(&mut st.desktops, small);
                 let glass = replace_pictures(&mut self.walls, blurred);
-                let accent = accent.unwrap_or(smooth_core::color::rgb(0x7aa2f7));
+                let accent = accent.unwrap_or(crate::ui::AMBER);
                 if accent != st.accent || glass {
                     st.accent = accent;
                     self.look();

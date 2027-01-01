@@ -11,7 +11,7 @@ NAME = 'Sleek'
 STEP = 2.5
 L = 3 * STEP
 H0 = 270  # the picture is cut to 1920 x 540 around the middle
-NM = ['violet', 'coral', 'mint']
+NM = ['amber', 'rose', 'mint']
 for n in NM:
     k = 'banner-' + n
     J[k] = json.load(open(LAY + k + '/layers.json', encoding='utf8'))
@@ -26,7 +26,7 @@ def lv(t, i):
 
 film.level = lv
 # The islands and the pill as wide as the program draws them today.
-B = J['banner-violet']
+B = J['banner-amber']
 WID.update({n: B['bar/' + n]['at'][2] for n in WID})
 MUSIC, TOAST, VOLUME = (B[n]['at'][2:] for n in ('pill-music', 'pill-toast', 'pill-volume:0.30'))
 ST_ = []
@@ -54,7 +54,7 @@ def draw(s, t, k):
     s.wall(
         m,
         (-2000, -1500, 6000, 4500),
-        ['violet', 'coral', 'mint'][k],
+        NM[k],
         w,
         dim=0.80,
         org=[(-160, 560, 1300, 0), (-160, 390, 1300, 0), (-160, 420, 1300, 0)][k],
@@ -71,21 +71,8 @@ def draw(s, t, k):
     w_ = f.getlength(NAME)
     q = 132.0
     x = 960 - (q + 34 + w_) / 2
-    g = 10.0
-    a = (q - g) / 2
     y = 430 - q / 2
-    for i, (ix, iy) in enumerate(((0, 0), (1, 0), (0, 1), (1, 1))):
-        b_ = (x + ix * (a + g), y + iy * (a + g), a, a)
-        s.glass(
-            FLAT @ around(b_[0] + a / 2, b_[1] + a / 2, S(1 + 0.05 * pulse(u, 0.05 + i * 0.06, 0.05, 0.12))),
-            [b_],
-            [a * 0.38],
-            dict(top=(0, 0, 0, 0), bottom=(0, 0, 0, 0), rim=(1, 1, 1, 0.42)),
-            lens=0,
-            bez=12,
-            shade=0.8,
-            fill=(*TILE[i], 1.0),
-        )
+    s.pic(FLAT @ around(x + q / 2, 430, S(1 + 0.05 * pulse(u, 0.05, 0.05, 0.16))), 'film/art/icon.png', (x, y, q, q))
     s.say(FLAT, NAME, x + q + 34, 430 + 41, 118, WHITE, shadow=0.3)
 
 

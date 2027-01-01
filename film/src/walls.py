@@ -13,6 +13,7 @@ p = g.ctx.program(
 v = g.full(p)
 f = g.fbo(W * 2, H * 2, 'f2')
 for name, t in [
+    ('amber', 3),
     ('violet', 3),
     ('coral', 9),
     ('mint', 14),

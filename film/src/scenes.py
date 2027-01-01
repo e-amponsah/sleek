@@ -56,7 +56,7 @@ def save(scene, name):
 
 H = 960
 TOP = True
-s = wall('violet', 0, 0, 1920, H)
+s = wall('amber', 0, 0, 1920, H)
 put(s, 'dark-music', 0, 0, (0, 0, 1920, 69))
 for name, x in (('dark-quick', 110), ('dark-home', 580), ('dark-start', 1170)):
     a, b, w, h = panel(name)
