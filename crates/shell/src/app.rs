@@ -2030,7 +2030,9 @@ impl App {
     /// The mouse pointer is for all of Windows, and only a whole copy has somebody who puts it back after a crash.
     fn wear_pointer(&self) {
         if !self.run.trial && !self.run.hands_off {
-            smooth_platform::pointer::wear(self.st.cfg.pointer.look(self.st.pal.dark, self.st.accent));
+            // A game gets nothing above it that Windows would have to put together with it.
+            let moves = self.st.moves() && !self.game;
+            smooth_platform::pointer::wear(self.st.cfg.pointer.wear(self.st.pal.dark, self.st.accent, moves));
         }
     }
     /// Without transparency in Windows there is nothing to blur, and a contrast theme wants a plain background.
@@ -2522,6 +2524,7 @@ impl App {
         let changed = game != self.game;
         if changed {
             self.game = game;
+            self.wear_pointer();
             if game {
                 self.close(false);
                 self.take_keys();

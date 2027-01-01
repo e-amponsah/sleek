@@ -78,6 +78,10 @@ you do not need can be hidden, all under *Settings → Islands*.
 It follows the theme, or takes your accent colour. Windows itself shows it, so it is as quick as before. Programs that draw a pointer
 of their own, such as games, keep theirs. Switch it on under *Settings → Mouse pointer*.
 
+It stays exactly where the mouse is, or glides softly after it. Then a small dot is always where the mouse really is, and a click lands there. Once the mouse
+stops, or is above Start or in a game, the pointer is the exact one again. You can also have a ring where you click, small arrows that show which way
+you scroll, and a pointer that grows when you shake the mouse, so that you find it again. Nothing of this moves when Windows is told to show no animations.
+
 Colours follow the wallpaper. There is a dark and a light theme, keyboard control everywhere, names and values for screen readers,
 and no movement when Windows is told to show no animations, or when you switch them off in Sleek alone.
 While Windows saves energy, Sleek does too: calmer, with glass made from the wallpaper and nothing that keeps moving but a long title in the pill.

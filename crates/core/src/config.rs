@@ -152,6 +152,10 @@ choice!(
     PointerColour { Auto, Light, Dark, Accent }
 );
 choice!(
+    /// `Exact` is where the mouse is, always. `Glide` comes softly after it, and a dot is where the mouse is.
+    PointerMotion { Exact, Glide }
+);
+choice!(
     /// Whether to go easy on the battery: while Windows does, in any case, or never.
     Saving { Windows, Always, Never }
 );
@@ -354,16 +358,30 @@ pub struct Pointer {
     pub colour: PointerColour,
     /// In percent of the one of Windows.
     pub size: f32,
+    pub motion: PointerMotion,
+    /// How softly it glides, in percent.
+    pub softness: f32,
+    /// A ring where a click lands.
+    pub ring: bool,
+    /// Small arrows that show which way the wheel goes.
+    pub scroll: bool,
+    /// Large for a moment when the mouse is shaken.
+    pub shake: bool,
 }
 impl Pointer {
     pub const SIZE_MIN: f32 = 50.0;
     pub const SIZE_MAX: f32 = 300.0;
+    pub const SOFT_MIN: f32 = 20.0;
+    pub const SOFT_MAX: f32 = 200.0;
+    pub fn soft_at(v: f32) -> f32 {
+        ((Self::SOFT_MIN + (Self::SOFT_MAX - Self::SOFT_MIN) * v) / 10.0).round() * 10.0
+    }
     /// The size for a place on the slider, in steps.
     pub fn size_at(v: f32) -> f32 {
         ((Self::SIZE_MIN + (Self::SIZE_MAX - Self::SIZE_MIN) * v) / 10.0).round() * 10.0
     }
-    /// How it looks with that theme and accent, if it is ours.
-    pub fn look(&self, dark: bool, accent: Color) -> Option<crate::pointer::Look> {
+    /// How it looks and moves with that theme and accent, if it is ours. `moves` is whether anything may move by itself.
+    pub fn wear(&self, dark: bool, accent: Color, moves: bool) -> Option<crate::pointer::Wear> {
         let (light, black) = (crate::color::rgb(0xffffff), crate::color::rgb(0x1b1b20));
         let body = match self.colour {
             PointerColour::Auto if dark => light,
@@ -373,12 +391,15 @@ impl Pointer {
         };
         // Contrast has colours of its own, so it is not painted again for another theme.
         let body = if self.style == PointerStyle::Contrast { black } else { body };
-        self.on.then_some(crate::pointer::Look { style: self.style, body, size: self.size / 100.0 })
+        let look = crate::pointer::Look { style: self.style, body, size: self.size / 100.0 };
+        let glide = (moves && self.motion == PointerMotion::Glide).then_some(self.softness / 100.0);
+        let accent = if self.style == PointerStyle::Contrast { light } else { accent };
+        self.on.then_some(crate::pointer::Wear { look, glide, ring: self.ring && moves, scroll: self.scroll && moves, shake: self.shake && moves, accent })
     }
 }
 impl Default for Pointer {
     fn default() -> Self {
-        Pointer { on: false, style: PointerStyle::Solid, colour: PointerColour::Auto, size: 100.0 }
+        Pointer { on: false, style: PointerStyle::Solid, colour: PointerColour::Auto, size: 100.0, motion: PointerMotion::Exact, softness: 130.0, ring: false, scroll: false, shake: true }
     }
 }
 
@@ -1479,6 +1500,8 @@ impl Config {
         }
         let size = &mut self.pointer.size;
         *size = if size.is_finite() { size.clamp(Pointer::SIZE_MIN, Pointer::SIZE_MAX).round() } else { 100.0 };
+        let soft = &mut self.pointer.softness;
+        *soft = if soft.is_finite() { soft.clamp(Pointer::SOFT_MIN, Pointer::SOFT_MAX).round() } else { 130.0 };
         self.alerts.seconds = self.alerts.seconds.clamp(2, 60);
         self.home.focus_minutes = self.home.focus_minutes.clamp(1, 240);
         self.home.break_minutes = self.home.break_minutes.clamp(0, 60);

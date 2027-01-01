@@ -218,6 +218,7 @@ pub enum Slide {
     Distance,
     Size,
     PointerSize,
+    Softness,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

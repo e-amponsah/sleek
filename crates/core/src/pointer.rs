@@ -24,6 +24,8 @@ pub enum Shape {
     Cross,
     Help,
     Up,
+    /// Not one of Windows: where a click lands, while the shape itself glides behind.
+    Dot,
 }
 impl Shape {
     pub const ALL: [Shape; 14] = {
@@ -47,6 +49,7 @@ impl Shape {
             Shape::Hand => 32649,
             Shape::Starting => 32650,
             Shape::Help => 32651,
+            Shape::Dot => 0,
         }
     }
     pub fn moves(self) -> bool {
@@ -62,8 +65,24 @@ pub struct Look {
     pub size: f32,
 }
 
+/// All there is to a pointer of ours.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Wear {
+    pub look: Look,
+    /// How softly it glides after the mouse, where 1 is normal. `None` stays exactly on it.
+    pub glide: Option<f32>,
+    /// A ring where a click lands.
+    pub ring: bool,
+    /// The way the wheel goes.
+    pub scroll: bool,
+    /// Large for a moment when the mouse is shaken.
+    pub shake: bool,
+    /// The colour of the ring and the wheel.
+    pub accent: Color,
+}
+
 /// Pixels for each unit of the outlines, where the pointer of Windows is as large as it is at first.
-const UNIT: f32 = 0.72;
+pub const UNIT: f32 = 0.72;
 /// The widest picture. More does not fit into what Windows reads.
 const MOST: u32 = 255;
 /// One turn of what moves, in pictures, and how long each stays in sixtieths of a second.
@@ -144,6 +163,7 @@ fn parts(shape: Shape, t: f32, unit: f32) -> (Vec<Part>, Vec<Part>) {
         Shape::Cross => vec![Part::Line(vec![(0.0, -12.0), (0.0, 12.0)], hair(2.4)), Part::Line(vec![(-12.0, 0.0), (12.0, 0.0)], hair(2.4))],
         Shape::Help => vec![area(ARROW), Part::Line(arc((28.0, 8.0), 4.0, 0.0, TAU), 8.0)],
         Shape::Up => vec![area(UP)],
+        Shape::Dot => vec![Part::Line(vec![(0.0, 0.0); 2], 4.6)],
     };
     let marks = match shape {
         Shape::Help => {
@@ -227,6 +247,12 @@ fn room(shape: Shape, scale: f32, style: PointerStyle) -> (f32, u32, u32, u32) {
         }
         unit *= (MOST as f32 / side as f32).min(0.98);
     }
+}
+
+/// How many times as large a shape really gets that is asked to be `times` as large.
+pub fn times(shape: Shape, look: &Look, scale: f32, times: f32) -> f32 {
+    let unit = |by: f32| room(shape, scale * look.size * by, look.style).0;
+    unit(times) / unit(1.0)
 }
 
 /// One colour on top of another that may be see-through.

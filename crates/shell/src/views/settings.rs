@@ -364,7 +364,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "look.saving",
             "look.album_colour",
         ],
-        Page::Pointer => &["pointer.on", "pointer.style", "pointer.colour", "pointer.size"],
+        Page::Pointer => &["pointer.on", "pointer.style", "pointer.colour", "pointer.size", "pointer.motion", "pointer.softness", "pointer.ring", "pointer.scroll", "pointer.shake"],
         Page::Bar => &[
             "bar.edge",
             "bar.all_screens",
@@ -639,6 +639,20 @@ fn pointer(l: &mut List) {
         );
     }
     l.amount(tr("Size"), &format!("{}%", p.size), (p.size - Pointer::SIZE_MIN) / (Pointer::SIZE_MAX - Pointer::SIZE_MIN), Slide::PointerSize);
+    l.section(tr("Motion"));
+    if !l.ui.st.moves() {
+        if l.ui.st.cfg.look.animations == Animations::Windows {
+            l.note(tr("Animation effects are switched off in Windows, so everything appears at once here too."));
+        }
+        return;
+    }
+    l.pick(tr("Movement"), tr("When gliding, a dot shows where a click lands"), picks!(p.motion, pointer.motion; tr("Exact") => PointerMotion::Exact, tr("Gliding") => PointerMotion::Glide));
+    if p.motion == PointerMotion::Glide {
+        l.amount(tr("Softness"), &format!("{}%", p.softness), (p.softness - Pointer::SOFT_MIN) / (Pointer::SOFT_MAX - Pointer::SOFT_MIN), Slide::Softness);
+    }
+    l.toggle(tr("Ring on a click"), "", p.ring, |c| c.pointer.ring ^= true);
+    l.toggle(tr("Arrows when scrolling"), "", p.scroll, |c| c.pointer.scroll ^= true);
+    l.toggle(tr("Shake to find it"), "", p.shake, |c| c.pointer.shake ^= true);
 }
 
 /// The choice of the screen that the rest of the page is about, if it is one alone. What is looked for is found among the

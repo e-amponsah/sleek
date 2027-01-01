@@ -9,6 +9,8 @@ those who use Smooth: what they will notice, in plain words.
 
 - A mouse pointer of Sleek's own, in every program: solid, glass or high contrast, in any size, and light, dark or in your accent
   colour. Switch it on under Settings → Mouse pointer. Its shapes come from Glide by fr4gout.
+- The pointer can glide softly after the mouse, while a dot shows exactly where a click lands. How softly is up to you.
+- If you like: a ring where you click, arrows that show which way you scroll. Shake the mouse and the pointer grows, so you find it again.
 
 ## 0.1.0
 

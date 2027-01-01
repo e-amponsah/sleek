@@ -38,7 +38,7 @@ thread_local! {
 }
 
 /// Not documented. Without it these windows cannot be told from others, and stay as they are.
-fn layer(h: HWND) -> Option<u32> {
+pub(crate) fn layer(h: HWND) -> Option<u32> {
     type Band = unsafe extern "system" fn(HWND, *mut u32) -> BOOL;
     static GET: OnceLock<Option<Band>> = OnceLock::new();
     let get = GET.get_or_init(|| unsafe {
