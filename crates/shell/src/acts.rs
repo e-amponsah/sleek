@@ -17,7 +17,7 @@ use smooth_core::stash::StashKind;
 use smooth_core::store::{OwnEvent, Todo};
 use smooth_core::toast::Click;
 use smooth_core::{feeds, quickadd, rect, Rect};
-use smooth_platform::{apps, audio, clipboard, desks, media, net, notify, power, stats, taskbar, tray, util, vault, wallpaper, wins};
+use smooth_platform::{apps, audio, clipboard, desks, media, net, notify, power, stats, tabs, taskbar, tray, util, vault, wallpaper, wins};
 use std::time::{Duration, Instant};
 use windows::Win32::UI::Input::KeyboardAndMouse::VK_SHIFT;
 
@@ -173,7 +173,17 @@ impl App {
             Act::Playing(id) => {
                 let own: Vec<(isize, &str)> = self.st.wins.iter().filter(|w| self.st.owner.get(&w.hwnd) == Some(&id)).map(|w| (w.hwnd, w.title.as_str())).collect();
                 let song = self.st.track.as_ref().map_or("", |t| &t.title);
-                self.bring(&id, smooth_core::tasks::playing(song, &own, self.st.active));
+                let shown = smooth_core::tasks::playing(song, &own, self.st.active);
+                let browser = self.st.wins.iter().any(|w| self.st.owner.get(&w.hwnd) == Some(&id) && smooth_core::tasks::is_browser(&w.exe));
+                match shown.filter(|_| browser) {
+                    Some(w) => {
+                        let (all, song): (Vec<isize>, String) = (own.iter().map(|w| w.0).collect(), song.into());
+                        self.close(false);
+                        self.poke(&self.st.icon_of(&id, w), Poke::Hop(STEP));
+                        util::thread("tab", move || tabs::show(&all, &song, w));
+                    }
+                    None => self.bring(&id, shown),
+                }
             }
             Act::One(id, w) => self.turn_to(&self.st.icon_of(&id, w), &[w]),
             Act::Windows(id) => self.open(What::Windows(id), Some(at.monitor), Some(at.from)),
