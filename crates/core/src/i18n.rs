@@ -580,6 +580,30 @@ fn duration_units(s: String) -> String {
     s.chars().map(|c| ["d", "h", "m", "s"].iter().position(|u| u.starts_with(c)).and_then(|i| units.get(i)).map_or(c.to_string(), |u| u.to_string())).collect()
 }
 
+// The language is one for the whole program. Tests that change it or expect
+// a particular language must use the same lock, even in other modules.
+#[cfg(test)]
+pub(crate) struct TestLanguage {
+    _lock: std::sync::MutexGuard<'static, ()>,
+    previous: &'static str,
+}
+
+#[cfg(test)]
+impl Drop for TestLanguage {
+    fn drop(&mut self) {
+        set_language(self.previous);
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn alone() -> TestLanguage {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let previous = language_code();
+    set_language("en");
+    TestLanguage { _lock: lock, previous }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -598,11 +622,6 @@ mod tests {
         set_language("en");
         assert_eq!(tr("Install"), "Install");
     }
-    fn alone() -> std::sync::MutexGuard<'static, ()> {
-        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        LOCK.lock().unwrap_or_else(|e| e.into_inner())
-    }
-
     #[test]
     fn rules_of_numbers() {
         let of = |r: Rule| [0, 1, 2, 3, 5, 11, 12, 19, 20, 21, 22, 101, 102, 111, 120].map(|n| r.form(n));

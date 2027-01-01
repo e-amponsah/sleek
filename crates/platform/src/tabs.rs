@@ -53,13 +53,23 @@ fn turn(tabs: &[(isize, String, IUIAutomationElement)], title: &str) -> Option<i
     Some(*window)
 }
 
+/// Windows may refuse at first, so it is asked again until the window is there, somebody else is, or it has been long enough.
+fn forward(h: isize) {
+    let mut a = wins::activate(h);
+    for _ in 0..25 {
+        let Some(asked) = a else { return };
+        std::thread::sleep(Duration::from_millis(40));
+        a = asked.check();
+    }
+}
+
 /// Bring the tab that plays `title` forward, or `otherwise` if none of these windows has it.
 pub fn show(windows: &[isize], title: &str, otherwise: isize) {
     if let Some(w) = list(windows).ok().and_then(|t| turn(&t, title)) {
-        return wins::activate(w);
+        return forward(w);
     }
     let minimized = unsafe { IsIconic(hwnd(otherwise)).as_bool() };
-    wins::activate(otherwise);
+    forward(otherwise);
     if minimized {
         // Edge has no tabs until its window is back.
         for _ in 0..20 {

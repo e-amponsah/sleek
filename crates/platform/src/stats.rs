@@ -453,4 +453,15 @@ mod tests {
         assert!(out.disks.is_empty());
         assert!(s.drives.is_empty());
     }
+    #[test]
+    fn disks_nobody_looks_at_keep_their_last_reading() {
+        let seen = vec![Disk { letter: 'C', free: 5 << 30, total: 9 << 30, ..Default::default() }];
+        let mut s = Sampler { last: (seen.clone(), vec![]), ..Default::default() };
+        // Twice: the reading is not handed out once and then lost.
+        for _ in 0..2 {
+            assert_eq!(s.sample(&Ask::default()).disks, seen);
+        }
+        // Looked at again, they are read anew, and a drive that is gone is gone.
+        assert!(s.sample(&Ask { disks: true, ..Default::default() }).disks.iter().all(|d| d.total != 9 << 30));
+    }
 }
