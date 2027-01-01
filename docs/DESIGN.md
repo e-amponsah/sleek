@@ -268,7 +268,7 @@ goes, and a screenshot that nobody took flies back into the pill.
    so it does not belong to the process tree of the main one and “End process tree” does not reach it.
    If Explorer is down at that moment, the guard keeps trying for ten minutes. After a crash it starts Smooth again, but not when it
    crashed within a minute, and not after the third crash in a row with less than an hour between them. Then the taskbar stays with Windows.
-3. If both die, the next start (or `smooth --restore`) finds the file.
+3. If both die, the next start (or `sleek --restore`) finds the file.
 4. The release does not go back up the stack after a panic, because the code for that made up a third of the program. A thread of ours ends where it
    stands, so one feature stops and the rest goes on; each thread needs a name for that. After a panic on the main one the files are still written and
    the taskbar is given back, then the program ends and the guard does its part (`panicked` in `shell/main.rs`).
@@ -622,10 +622,10 @@ Every file is written next to the old one and then swapped in, so a power cut le
 
 ## Trying things
 
-- `smooth --try` starts beside the taskbar and takes no keys.
-- `smooth --render <view> out.png [light] [pl|ru] [scale=1.5] [scroll=300] [set=status.seconds=true] [wall=picture.jpg]` paints one view with made-up data and no window: `bar`, `home`,
+- `sleek --try` starts beside the taskbar and takes no keys.
+- `sleek --render <view> out.png [light] [pl|ru] [scale=1.5] [scroll=300] [set=status.seconds=true] [wall=picture.jpg]` paints one view with made-up data and no window: `bar`, `home`,
   `month`, `calendar`, `notes`, `notes-many`, `note`, `start`, `start-insert`, `start-new-folder`, `start-folders`, `start-folder`, `start-rename`, `search`, `clips`, `clips-pictures`, `clips-large`, `shot`, `quick`, `wifi`, `sound`, `weather`, `switcher`, `settings-look`, `widget-ai`, `pill-timer`, `pill-weather`, `pill-music-lyrics`, `lyrics`, `bar-quiet`, `update`, `updating`…
-- `smooth --render layers <folder> <view>…` takes views apart: the content without the glass, icons on their own, and `layers.json` with where it all goes.
+- `sleek --render layers <folder> <view>…` takes views apart: the content without the glass, icons on their own, and `layers.json` with where it all goes.
   Views can have a value there, such as `pill-volume:0.4` or `search:timer 10`. Pictures and the film are put together from these.
 - `SMOOTH_HOME` is the data folder. Two copies with different folders can run at once.
 - `SMOOTH_SCREEN=1` uses that monitor only, counted from 0; `1,2` uses both. `SMOOTH_TEST=1` is for automatic checks: the program takes neither the focus nor the clipboard.

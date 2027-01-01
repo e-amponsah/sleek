@@ -1,0 +1,51 @@
+#!/bin/sh
+# Builds the pictures of the readme. Run it in the root of the repository, in Git Bash, after `cargo build --release`.
+# It needs Python with `numpy scipy pillow moderngl`, ffmpeg and a graphics card, but not the music of the film.
+set -e
+sleek=${SLEEK:-./target/release/sleek.exe}
+python=${PYTHON:-python}
+mkdir -p film/art film/layers film/out/views
+
+"$python" film/src/art.py
+"$python" film/src/walls.py
+
+# The pictures
+views=film/out/views
+"$python" -c "
+from PIL import Image
+for name, c in (('black', 0), ('white', 255)): Image.new('RGB', (1920, 1080), (c,) * 3).save('$views/' + name + '.png')"
+# Over black and over white at the same moment, as the music and the clock go on.
+paint() {
+    out=$1
+    view=$2
+    shift 2
+    "$sleek" --render "$view" "$views/$out-black.png" "wall=$views/black.png" "$@" &
+    "$sleek" --render "$view" "$views/$out-white.png" "wall=$views/white.png" "$@"
+    wait $!
+}
+top='set=bar.edge="top"'
+paint dark-music bar accent=#8b7bff "$top" open=pill-music
+for panel in quick home start; do paint "dark-$panel" bar accent=#8b7bff "$top" "open=$panel"; done
+for panel in weather home start; do paint "light-$panel" bar light accent=#d9486f "open=$panel"; done
+for view in clips shot pill-shot; do paint "$view" "$view" accent=#8b7bff; done
+"$python" film/src/scenes.py "$views" docs/images
+
+# The loop
+root="$(pwd -W)/film"
+layers() {
+    name=$1
+    shift
+    "$sleek" --render layers "$root/layers/$name" "cover=$root/art/cover.png" "face=$root/art/face.png" "icon=$root/art/notes.png" "$@"
+}
+volume=$(for i in $(seq 30 3 72); do printf 'pill-volume:0.%d ' "$i"; done)
+layers violet accent=#8b7bff scale=4 bar
+layers pill accent=#8b7bff scale=4 pill-music
+layers coral accent=#ff7d5c scale=4 bar
+layers mint accent=#2fd0b0 scale=4 bar
+layers light light accent=#d9486f scale=4 bar
+layers banner-violet accent=#8b7bff scale=8 bar pill-music pill-toast $volume
+layers banner-coral accent=#ff7d5c scale=8 bar pill-music pill-toast $volume
+layers banner-mint accent=#2fd0b0 scale=8 bar pill-music pill-toast $volume
+"$python" film/src/banner.py film/out/banner.mp4
+ffmpeg -y -v error -i film/out/banner.mp4 -vf "fps=30,scale=1280:360:flags=lanczos" \
+    -c:v libwebp_anim -quality 90 -compression_level 5 -preset picture -loop 0 docs/images/banner.webp

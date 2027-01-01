@@ -7,6 +7,7 @@ from film import *
 import ctypes
 
 ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+NAME = 'Sleek'
 STEP = 2.5
 L = 3 * STEP
 H0 = 270  # the picture is cut to 1920 x 540 around the middle
@@ -24,8 +25,12 @@ def lv(t, i):
 
 
 film.level = lv
+# The islands and the pill as wide as the program draws them today.
+B = J['banner-violet']
+WID.update({n: B['bar/' + n]['at'][2] for n in WID})
+MUSIC, TOAST, VOLUME = (B[n]['at'][2:] for n in ('pill-music', 'pill-toast', 'pill-volume:0.30'))
 ST_ = []
-pw_, ph_ = Track(200), Track(46)
+pw_, ph_ = Track(MUSIC[0]), Track(MUSIC[1])
 for q in range(4):
     a = q * L
     ST_ += [
@@ -33,10 +38,10 @@ for q in range(4):
         (a + STEP, 'pill-toast'),
         (a + 2 * STEP, (lambda a: lambda t: 'pill-volume:0.%d' % (30 + 3 * round(smooth(clamp((t - a - 2 * STEP - 0.35) / 1.3)) * 14)))(a)),
     ]
-    pw_.to(a, 200).to(a + STEP, 395).to(a + 2 * STEP, 238)
-    ph_.to(a, 46).to(a + STEP, 62).to(a + 2 * STEP, 46)
+    pw_.to(a, MUSIC[0]).to(a + STEP, TOAST[0]).to(a + 2 * STEP, VOLUME[0])
+    ph_.to(a, MUSIC[1]).to(a + STEP, TOAST[1]).to(a + 2 * STEP, VOLUME[1])
 B_ = Bar(pw_, ph_, ST_)
-Z = 1.46
+Z = 1.36
 
 
 def draw(s, t, k):
@@ -63,7 +68,7 @@ def draw(s, t, k):
     B_.content(s, m, t, th)
     s.shade(FLAT, 960, 425, 760, 230, 0.42)
     f = font(118, 600)
-    w_ = f.getlength('Smooth')
+    w_ = f.getlength(NAME)
     q = 132.0
     x = 960 - (q + 34 + w_) / 2
     g = 10.0
@@ -81,7 +86,7 @@ def draw(s, t, k):
             shade=0.8,
             fill=(*TILE[i], 1.0),
         )
-    s.say(FLAT, 'Smooth', x + q + 34, 430 + 41, 118, WHITE, shadow=0.3)
+    s.say(FLAT, NAME, x + q + 34, 430 + 41, 118, WHITE, shadow=0.3)
 
 
 def both(s, t):
