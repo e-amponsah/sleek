@@ -47,4 +47,6 @@ pub mod wheel;
 pub use smooth_shapes::{color, geom, rect, Rect};
 
 /// The one place the product name lives.
-pub const APP: &str = "Smooth";
+pub const APP: &str = "Sleek";
+/// What it is made from. The texts of all languages say this name, and show the one above.
+pub const ORIGIN: &str = "Smooth";

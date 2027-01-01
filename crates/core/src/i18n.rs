@@ -9,9 +9,9 @@
 //! commas between them. They are understood next to the English ones.
 //!
 //! `build.rs` packs the files. A language that is not in use costs a few kilobytes of the program and no memory.
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 /// What the user's setting says to follow the system.
 pub const AUTO: &str = "auto";
@@ -465,11 +465,21 @@ pub fn together(s: String) -> String {
 }
 
 pub fn tr(en: &'static str) -> &'static str {
-    current().texts().one.get(en).copied().unwrap_or(en)
+    ours(current().texts().one.get(en).copied().unwrap_or(en))
+}
+/// The texts speak of the program this one is made from. They stay as they are, so that its changes keep fitting.
+fn ours(text: &'static str) -> &'static str {
+    static OURS: Mutex<BTreeMap<&'static str, &'static str>> = Mutex::new(BTreeMap::new());
+    if !text.contains(crate::ORIGIN) {
+        return text;
+    }
+    // There are only a few of them, and each is made once.
+    let mut all = OURS.lock().unwrap_or_else(|e| e.into_inner());
+    all.entry(text).or_insert_with(|| Box::leak(text.replace(crate::ORIGIN, crate::APP).into_boxed_str()))
 }
 /// The English text behind one that `tr` gave out, or nothing if it is English already.
 pub fn english(shown: &str) -> Option<&'static str> {
-    current().texts().one.iter().find(|(_, t)| **t == shown).map(|(en, _)| *en)
+    current().texts().one.iter().find(|(_, t)| ours(t) == shown).map(|(en, _)| *en)
 }
 /// Whether every language other than English has this text.
 pub fn known(en: &str) -> bool {
@@ -576,6 +586,18 @@ mod tests {
     use std::collections::HashSet;
 
     // The language is one for the whole program, so the tests that change it take turns.
+    #[test]
+    fn texts_say_the_name_of_this_program() {
+        let _alone = alone();
+        for code in ["en", "de", "ru", "ja"] {
+            set_language(code);
+            let t = tr("Smooth has been removed.");
+            assert!(t.contains(crate::APP) && !t.contains(crate::ORIGIN), "{t}");
+            assert!(code == "en" || english(t) == Some("Smooth has been removed."));
+        }
+        set_language("en");
+        assert_eq!(tr("Install"), "Install");
+    }
     fn alone() -> std::sync::MutexGuard<'static, ()> {
         static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
         LOCK.lock().unwrap_or_else(|e| e.into_inner())

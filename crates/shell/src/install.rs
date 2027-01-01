@@ -22,7 +22,7 @@ type Done = windows::core::Result<()>;
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 /// Task Manager's switch for it.
 const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-const REMOVE: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Smooth";
+const REMOVE: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Sleek";
 
 fn exe() -> PathBuf {
     std::env::current_exe().unwrap_or_default()
@@ -61,10 +61,10 @@ fn folder(var: &str, rest: &str) -> PathBuf {
     PathBuf::from(std::env::var_os(var).unwrap_or_default()).join(rest)
 }
 fn home() -> PathBuf {
-    folder("LOCALAPPDATA", r"Programs\Smooth")
+    folder("LOCALAPPDATA", r"Programs\Sleek")
 }
 fn shortcut() -> PathBuf {
-    folder("APPDATA", r"Microsoft\Windows\Start Menu\Programs\Smooth.lnk")
+    folder("APPDATA", r"Microsoft\Windows\Start Menu\Programs\Sleek.lnk")
 }
 
 /// Ask the running copy to leave, and wait until its file is free.
@@ -81,22 +81,54 @@ fn stop(file: &Path) -> Done {
 
 /// Whether this is the installed copy, and not one that runs from where it was downloaded to.
 pub fn installed() -> bool {
-    exe() == home().join("smooth.exe")
+    exe() == home().join("sleek.exe")
 }
 /// Install from inside the running program. A second process does it, as this one has to leave for the installed copy.
 pub fn begin() -> Done {
     Command::new(exe()).arg("--install").spawn().map(drop).map_err(wrong)
 }
+/// Go on from Smooth: with its settings the first time, and as the one that starts with Windows if it was. Smooth itself stays
+/// installed with all that is its own.
+fn take_over() {
+    use smooth_core::ORIGIN;
+    // What it still has to save is written when it is gone, and only one of the two can have the bar.
+    if let Some(pid) = call(Call::Quit) {
+        crate::guard::ended(pid, Duration::from_secs(10));
+    }
+    let (theirs, mine) = (folder("LOCALAPPDATA", ORIGIN), util::data_dir());
+    if theirs.is_dir() && !mine.exists() {
+        let _ = copy_folder(&theirs, &mine);
+    }
+    if util::reg_text(HKEY_CURRENT_USER, RUN, ORIGIN).is_some() {
+        util::reg_delete(HKEY_CURRENT_USER, RUN, ORIGIN);
+        util::reg_delete(HKEY_CURRENT_USER, APPROVED, ORIGIN);
+        let _ = util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{}\"", home().join("sleek.exe").display()));
+    }
+}
+/// Without what is true of one program only: the state of the taskbar, and which version ran last.
+fn copy_folder(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for f in std::fs::read_dir(from)?.flatten() {
+        let (p, name) = (f.path(), f.file_name());
+        if p.is_dir() {
+            copy_folder(&p, &to.join(name))?;
+        } else if name != "taskbar.txt" && name != "update.json" {
+            std::fs::copy(&p, to.join(name))?;
+        }
+    }
+    Ok(())
+}
 /// Copy this program to the user's programs, with a shortcut and an entry in Installed apps.
 pub fn install() -> Done {
     // Shortcuts are written by a COM object.
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()? };
-    let (from, to) = (exe(), home().join("smooth.exe"));
+    let (from, to) = (exe(), home().join("sleek.exe"));
     if from != to {
         stop(&to)?;
         std::fs::create_dir_all(home()).map_err(wrong)?;
         std::fs::copy(&from, &to).map_err(wrong)?;
     }
+    take_over();
     let path = to.to_string_lossy();
     apps::write_link(&shortcut(), &path, "", tr("A shell for Windows 11"))?;
     let size = to.metadata().map(|m| m.len() / 1024).unwrap_or(0) as u32;
@@ -127,7 +159,7 @@ pub fn install() -> Done {
 
 /// After an update: *Installed apps* in Windows should show the version that is there now.
 pub fn refresh() {
-    let to = home().join("smooth.exe");
+    let to = home().join("sleek.exe");
     if exe() != to || util::reg_text(HKEY_CURRENT_USER, REMOVE, "DisplayVersion").is_none() {
         return;
     }
@@ -142,7 +174,7 @@ pub fn uninstall() -> Done {
     if ask(tr("Remove Smooth from this computer?"), MB_YESNO | MB_ICONQUESTION) != IDYES {
         return Ok(());
     }
-    let to = home().join("smooth.exe");
+    let to = home().join("sleek.exe");
     call(Call::Quit);
     std::thread::sleep(Duration::from_millis(1500));
     taskbar::restore();
@@ -181,7 +213,7 @@ pub fn failed(e: &Error) {
         return eprintln!("{e}");
     }
     unsafe {
-        MessageBoxW(None, &HSTRING::from(e.message()), w!("Smooth"), MB_OK | MB_ICONERROR);
+        MessageBoxW(None, &HSTRING::from(e.message()), w!("Sleek"), MB_OK | MB_ICONERROR);
     }
 }
 

@@ -3,6 +3,25 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.1.0
+
+The first version of Sleek, made from Smooth 0.7.1.
+
+### New
+
+- Win+Ctrl+1 to 9 goes to the virtual desktop with that number, once it is switched on under Settings → Shortcuts.
+- A click on the music card goes to the browser tab that is playing, not only to the window.
+- Addresses of 30 more countries open from the search.
+
+### Better
+
+- On a nearly full bar the free space is the same on both sides of the middle islands.
+- A long title of a song gets shorter before an island has to leave the bar.
+
+### Fixed
+
+- Saving a document in Word no longer shows a finished download.
+
 ## 0.7.1
 
 ### Fixed

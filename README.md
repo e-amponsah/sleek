@@ -1,3 +1,18 @@
+# Sleek
+
+A personal version of [Smooth](https://github.com/fursonek/smooth), the shell for Windows 11 by fursonek and its contributors. Nearly
+all of what is here is their work. Sleek only adds to it; [CHANGELOG.md](CHANGELOG.md) says what. Like Smooth it is free software under
+the [GPL 3.0](LICENSE).
+
+- **Get it:** `sleek.exe` under Releases. `sleek --install` puts it among the programs. It takes over the
+  settings of Smooth the first time, and only one of the two runs at a time.
+- **A new version:** raise `version` in `Cargo.toml` and `Cargo.lock`, write what is new in `CHANGELOG.md`, and push a tag such as `v0.2.0`.
+- **What is new in Smooth:** `git fetch upstream`, then `git merge upstream/main`. The crates and the texts keep the name Smooth, so that this stays easy.
+
+What follows is the description of Smooth.
+
+---
+
 <p align="center"><img src="docs/images/banner.webp" width="100%" alt="The bar over three wallpapers: its glass takes their colours while the pill shows music, a message and the volume"></p>
 <h1 align="center">Smooth</h1>
 <p align="center">A shell for Windows 11: a floating bar of glass islands, and one pill that grows into whatever you need.</p>
