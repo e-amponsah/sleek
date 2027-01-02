@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "project": {
+    "name": "Sleek",
+    "slug": "sleek",
+    "tagline": "A new look and feel for Windows 11.",
+    "short_description": "A floating bar of glass islands, one pill that grows into whatever you need, and a mouse pointer to match.",
+    "full_description": "Sleek takes the place of the parts of Windows you touch all day: the taskbar, Start and search, Alt+Tab, quick settings, notifications, the clipboard, and the mouse pointer. It is one native program written in Rust, with no browser engine, no background service and no account.\n\nThe bar has an island for each thing, such as apps, weather, memory and network. Drag them into order and put the bar at any edge of any screen. The pill shows what matters now: music, a timer, the next event, a message or the volume.\n\nSleek changes no system file and needs no administrator rights. If it quits, the Windows taskbar and pointer come back. There is no telemetry. It comes in 40 languages, with dark and light themes that follow your wallpaper.\n\nYou need Windows 11 on an x64 PC. The file is not signed, so Windows may warn you the first time you open it.\n\nSleek is a personal version of Smooth by fursonek and its contributors, who made nearly all of it. The pointer shapes come from Glide by fr4gout. It is free software under the GNU GPL, version 3.",
+    "category": "Desktop Apps",
+    "tags": ["windows-11", "taskbar", "start-menu", "customization", "mouse-pointer", "rust", "open-source"],
+    "featured": true
+  },
+  "links": {
+    "github": "https://github.com/e-amponsah/sleek",
+    "documentation": "https://github.com/e-amponsah/sleek/blob/main/docs/GUIDE.md"
+  },
+  "assets": {
+    "logo": "docs/images/icon.png",
+    "banner": "docs/images/banner.webp",
+    "screenshots": [
+      "docs/images/dark.jpg",
+      "docs/images/light.jpg",
+      "docs/images/pointer.jpg",
+      "docs/images/clipboard.jpg"
+    ]
+  }
+}
