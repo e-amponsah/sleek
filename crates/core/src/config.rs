@@ -369,6 +369,8 @@ pub struct Pointer {
     pub shake: bool,
     /// Caps Lock and another language, next to the pointer over text.
     pub badges: bool,
+    /// Gone while a video plays and the mouse rests.
+    pub fades: bool,
 }
 impl Pointer {
     pub const SIZE_MIN: f32 = 50.0;
@@ -396,7 +398,17 @@ impl Pointer {
         let look = crate::pointer::Look { style: self.style, body, size: self.size / 100.0 };
         let glide = (moves && self.motion == PointerMotion::Glide).then_some(self.softness / 100.0);
         let accent = if self.style == PointerStyle::Contrast { light } else { accent };
-        self.on.then_some(crate::pointer::Wear { look, glide, ring: self.ring && moves, scroll: self.scroll && moves, shake: self.shake && moves, badges: self.badges, moves, accent })
+        self.on.then_some(crate::pointer::Wear {
+            look,
+            glide,
+            ring: self.ring && moves,
+            scroll: self.scroll && moves,
+            shake: self.shake && moves,
+            badges: self.badges,
+            fades: self.fades,
+            moves,
+            accent,
+        })
     }
 }
 impl Default for Pointer {
@@ -412,6 +424,7 @@ impl Default for Pointer {
             scroll: false,
             shake: true,
             badges: true,
+            fades: true,
         }
     }
 }

@@ -421,15 +421,36 @@ pub fn loud(v: f32) -> char {
         _ => g::VOLUME[3],
     }
 }
-pub fn battery_glyph(b: &smooth_platform::power::Battery) -> char {
-    let i = (b.percent as usize + 5) / 10;
-    if b.plugged {
-        g::CHARGING[i.min(10)]
-    } else if b.saver {
-        g::SAVER[i.min(10)]
-    } else {
-        g::BATTERY[i.min(10)]
+/// How wide the sign of the battery is, and how high.
+pub const BATTERY: (f32, f32) = (26.0, 13.0);
+/// A bolt, 8 wide and 11 high.
+const BOLT: [(f32, f32); 6] = [(5.2, 0.0), (0.4, 6.3), (3.5, 6.3), (2.8, 11.0), (7.6, 4.7), (4.5, 4.7)];
+/// The battery as one solid shape that is as full as it is, with a bolt on it while it is plugged in.
+pub fn battery_sign(ui: &mut Ui, r: Rect, b: &smooth_platform::power::Battery, rest: Color) {
+    let c = ui.c;
+    let col = battery_color(b, &c, rest);
+    let r = r.center(BATTERY.0, BATTERY.1);
+    let body = rect(r.x, r.y, r.w - 3.0, r.h);
+    let ink = match c.edge {
+        Some(_) => c.solid,
+        None if c.dark => smooth_core::color::rgb(0x111114),
+        None => Color::WHITE,
+    };
+    let mut empty = body;
+    // So much at least that an empty one is still seen to be one.
+    let full = empty.cut_left((body.w * b.percent.min(100) as f32 / 100.0).max(3.5));
+    for (part, back, bolt) in [(empty, col.alpha(0.3), col), (full, col, ink)] {
+        if part.w > 0.0 {
+            ui.p.clip(part);
+            ui.p.fill(body, 4.0, back);
+            if b.plugged {
+                ui.p.contours(&[BOLT.to_vec()], body.center(8.0, 11.0), bolt);
+            }
+            ui.p.unclip();
+        }
     }
+    let end = rect(body.right() + 1.0, body.cy() - 2.5, 2.0, 5.0);
+    ui.p.fill(end, 1.0, if b.percent >= 97 { col } else { col.alpha(0.45) });
 }
 
 /// What stands out about a battery. `rest` is for one that is simply there.
@@ -702,7 +723,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                             (Symbol::Network, _) => f.icon(net_glyph(st), 15.0, if st.net.online { c.text } else { c.dim }),
                             (Symbol::Sound, _) => f.icon(volume_glyph(st), 15.0, if st.sound.muted { c.dim } else { c.text }),
                             (Symbol::Battery, Some(b)) => {
-                                f.icon(battery_glyph(b), 17.0, battery_color(b, &c, c.text));
+                                f.add(BATTERY.0, |ui, r| battery_sign(ui, r, b, c.text));
                                 let low = b.percent <= Status::LOW && !b.plugged;
                                 let number = match st.cfg.status.battery_percent {
                                     Percentage::Always => true,
@@ -710,7 +731,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                                     Percentage::Never => false,
                                 };
                                 if number {
-                                    f.step(3.0);
+                                    f.step(5.0);
                                     f.sized(&smooth_core::i18n::percent(b.percent), &percent(1.0), if f.down { 11.0 } else { 12.5 }, 400, c.dim);
                                 }
                             }
@@ -2058,13 +2079,13 @@ mod tests {
         let c = State::new(Default::default(), plain()).pal;
         let look = |percent, charging, plugged, saver| {
             let b = smooth_platform::power::Battery { percent, charging, plugged, saver, minutes: None };
-            (battery_glyph(&b), battery_color(&b, &c, c.text))
+            battery_color(&b, &c, c.text)
         };
-        assert_eq!(look(48, false, false, false), (g::BATTERY[5], c.text));
-        assert_eq!(look(62, true, true, false), (g::CHARGING[6], c.good));
-        assert_eq!(look(100, false, true, false), (g::CHARGING[10], c.text), "full and plugged in all day is no news");
-        assert_eq!(look(18, false, false, true), (g::SAVER[2], c.warn));
-        assert_eq!(look(8, false, false, true), (g::SAVER[1], c.bad), "nearly empty counts for more");
+        assert_eq!(look(48, false, false, false), c.text);
+        assert_eq!(look(62, true, true, false), c.good);
+        assert_eq!(look(100, false, true, false), c.text, "full and plugged in all day is no news");
+        assert_eq!(look(18, false, false, true), c.warn);
+        assert_eq!(look(8, false, false, true), c.bad, "nearly empty counts for more");
     }
     #[test]
     fn app_titles_move_as_keyed_label_sprites() {

@@ -1732,6 +1732,7 @@ impl App {
             }
         }
         st.silent = t.as_ref().filter(|t| !t.playing).map(|_| st.silent.unwrap_or_else(Instant::now));
+        smooth_platform::pointer::playing(t.as_ref().is_some_and(|t| t.playing));
         st.track = t;
         self.dirty |= topic::MEDIA;
         self.lyrics();

@@ -4,10 +4,10 @@
 //! When it glides, the one of Windows is an empty picture while the mouse moves, and a window shows ours behind it. Once that has come to
 //! rest in the same place, the pointer of Windows is the whole one again and the window is gone.
 use crate::util::{self, Monitor};
-use smooth_core::glide::{cast, Cast, Effect, Glide, Mouse, Shake, Sheet};
+use smooth_core::glide::{cast, Cast, Effect, Glide, Mouse, Pose, Shake, Sheet};
 use smooth_core::pointer::{badge, bytes, draw, Letters, Look, Shape, Wear, UNIT};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -16,6 +16,7 @@ use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::DwmFlush;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::Power::{CallNtPowerInformation, SystemExecutionState, ES_DISPLAY_REQUIRED};
 use windows::Win32::System::Registry::HKEY_CURRENT_USER;
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
@@ -79,6 +80,12 @@ pub fn off() {
 /// The pointers that are chosen in Windows, whoever has replaced them.
 pub fn restore() {
     let _ = unsafe { SystemParametersInfoW(SPI_SETCURSORS, 0, None, Default::default()) };
+}
+
+/// Whether a player says that it plays.
+static PLAYING: AtomicBool = AtomicBool::new(false);
+pub fn playing(on: bool) {
+    PLAYING.store(on, SeqCst);
 }
 
 /// How large the pointer is set to be in Windows, where 1 is the size it has at first.
@@ -434,6 +441,44 @@ fn letters(s: &str, size: i32) -> Letters {
     }
 }
 
+/// After so long without moving, the pointer leaves a video.
+const STILL: Duration = Duration::from_secs(3);
+/// How often to see whether it is time for that, or for coming back.
+const LOOK: u32 = 1000;
+/// How long it takes to go, in seconds. It comes back at once.
+const LEAVE: f32 = 0.35;
+
+/// Whether some program wants the screen to stay on, as all do that show a video. One that only plays music does not.
+fn lit() -> bool {
+    let mut is = 0u32;
+    let got = unsafe { CallNtPowerInformation(SystemExecutionState, None, 0, Some(&mut is as *mut _ as _), size_of::<u32>() as u32) };
+    got.is_ok() && is & ES_DISPLAY_REQUIRED.0 != 0
+}
+/// Whether there is a video under the pointer: in the window in front, with a player that plays or all over the screen. Others keep
+/// the screen on too, and then the pointer is to stay.
+fn video(at: POINT, screens: &[Monitor]) -> bool {
+    if !lit() {
+        return false;
+    }
+    unsafe {
+        let top = GetAncestor(WindowFromPoint(at), GA_ROOT);
+        if top.is_invalid() || top != GetForegroundWindow() {
+            return false;
+        }
+        let mut r = RECT::default();
+        let mut whole = || GetWindowRect(top, &mut r).is_ok() && screens.iter().any(|m| r.left <= m.x && r.top <= m.y && r.right >= m.x + m.w && r.bottom >= m.y + m.h);
+        PLAYING.load(SeqCst) || whole()
+    }
+}
+
+/// A pointer that has left a video: which one it was, where, and since when.
+struct Away {
+    shape: usize,
+    at: POINT,
+    since: Instant,
+    looked: Instant,
+}
+
 struct Worker {
     wear: Option<Wear>,
     screens: Vec<Monitor>,
@@ -452,6 +497,9 @@ struct Worker {
     /// The window that is told of the mouse.
     told: Option<HWND>,
     tag: Tag,
+    /// Where the mouse is, and since when.
+    still: (POINT, Instant),
+    away: Option<Away>,
 }
 impl Worker {
     /// What is to be put on, and the size of it.
@@ -465,6 +513,8 @@ impl Worker {
     /// Windows and news of the mouse, only for as long as something needs them.
     fn arrange(&mut self) {
         let (any, effects) = self.wear.map_or((false, false), |w| (w.glide.is_some() || w.shake || w.ring || w.scroll, w.ring || w.scroll));
+        // While it is away somebody has to hear at once that the mouse moves.
+        let any = any || self.away.is_some();
         if any != self.pointer.is_some() {
             self.land();
             self.pointer = if any { Layer::new() } else { None };
@@ -585,6 +635,74 @@ impl Worker {
         }
         true
     }
+    /// It leaves a video on which it rests, and is back with the first step of the mouse. Returns whether it is just going.
+    fn leave(&mut self, moved: bool) -> bool {
+        let mut p = POINT::default();
+        let got = unsafe { GetCursorPos(&mut p) }.is_ok();
+        let Some(w) = self.wear.filter(|w| w.fades && got) else {
+            self.back();
+            return false;
+        };
+        if moved || p != self.still.0 {
+            self.still = (p, Instant::now());
+            self.back();
+            return false;
+        }
+        if self.away.is_none() {
+            if self.flight.is_some() || self.still.1.elapsed() < STILL || held() || !video(p, &self.screens) {
+                return false;
+            }
+            let (at, Some(shape)) = real() else { return false };
+            let now = Instant::now();
+            self.away = Some(Away { shape, at, since: now, looked: now });
+            self.arrange();
+            // The picture takes the place of the pointer, and then grows pale.
+            if w.moves {
+                self.pale(1.0);
+                let _ = unsafe { DwmFlush() };
+            }
+            if let Some(set) = &mut self.set {
+                set.put(shape, true, true);
+            }
+            return w.moves;
+        }
+        let Some(a) = &mut self.away else { return false };
+        if a.looked.elapsed() > Duration::from_millis(LOOK as u64 - 100) {
+            a.looked = Instant::now();
+            if !video(p, &self.screens) {
+                self.back();
+                return false;
+            }
+        }
+        let left = self.away.as_ref().map_or(0.0, |a| 1.0 - a.since.elapsed().as_secs_f32() / LEAVE);
+        if w.moves && left > 0.0 {
+            self.pale(left);
+            return true;
+        }
+        if let Some(l) = &mut self.pointer {
+            l.hide();
+        }
+        false
+    }
+    /// Show so much of the pointer that is leaving.
+    fn pale(&mut self, seen: f32) {
+        let (Some(a), Some(set), Some(layer)) = (&self.away, &self.set, &mut self.pointer) else { return };
+        let (look, scale) = (set.look, set.scale);
+        let sheet = self.sheets.entry((a.shape, false)).or_insert_with(|| Sheet::new(&draw(Shape::ALL[a.shape], &look, scale, 0.0), 1.0));
+        let pose = Pose { x: a.at.x as f32, y: a.at.y as f32, size: 1.0, turn: [1.0, 0.0, 0.0, 1.0] };
+        layer.show(&cast(&pose, &[(sheet, 1.0)]), seen);
+    }
+    fn back(&mut self) {
+        let Some(a) = self.away.take() else { return };
+        if let Some(set) = &mut self.set {
+            // The one that is wanted now comes first, the others one after the other.
+            set.put(real().1.unwrap_or(a.shape), false, true);
+        }
+        if let Some(l) = self.pointer.as_mut().filter(|l| l.shown) {
+            let _ = unsafe { DwmFlush() };
+            l.hide();
+        }
+    }
     fn tell(&mut self) -> bool {
         let Some(w) = self.wear.filter(|_| self.tag.layer.is_some()) else { return false };
         let mut p = POINT::default();
@@ -630,13 +748,15 @@ fn work(from: Receiver<Cmd>) {
         running: None,
         told: None,
         tag: Tag::default(),
+        still: (POINT::default(), now),
+        away: None,
     };
     loop {
         while let Ok(c) = from.try_recv() {
             match c {
                 Cmd::Wear(w) => {
                     if w.is_none() && k.wear.is_some() {
-                        k.flight = None;
+                        (k.flight, k.away) = (None, None);
                         k.set = None;
                         restore();
                     }
@@ -658,7 +778,7 @@ fn work(from: Receiver<Cmd>) {
                 Cmd::Caps(on) => k.tag.caps = on,
                 Cmd::Language(short) => k.tag.word = Some((short, Instant::now())),
                 Cmd::Off(done) => {
-                    (k.wear, k.set, k.flight) = (None, None, None);
+                    (k.wear, k.set, k.flight, k.away) = (None, None, None, None);
                     k.arrange();
                     restore();
                     let _ = done.send(());
@@ -670,19 +790,21 @@ fn work(from: Receiver<Cmd>) {
         }
         k.arrange();
         let n = news();
+        let leaves = k.leave(n.moved);
         k.hear(&n);
         // A mouse that is no longer moved is not shaken either, and nobody would say so.
         if k.shaken {
             k.shaken = k.shake.step(real().0.x as f32 / scale(&k.screens), k.started.elapsed().as_secs_f64());
         }
         let flies = k.fly(n.clicked);
-        let busy = flies | k.flash() | k.tell();
+        let busy = leaves | flies | k.flash() | k.tell();
+        let unseen = flies || k.away.is_some();
         // One shape after the other, so that nothing has to wait for all of them.
         let kept = k.pointer.is_some();
         let left = k.set.as_mut().is_some_and(|s| {
-            let next = s.next(flies);
+            let next = s.next(unseen);
             if let Some(n) = next {
-                s.put(n, flies && !Shape::ALL[n].moves(), kept);
+                s.put(n, unseen && !Shape::ALL[n].moves(), kept);
             }
             next.is_some()
         });
@@ -702,7 +824,20 @@ fn work(from: Receiver<Cmd>) {
         } else {
             u32::MAX
         };
-        let wait = wait.min(k.tag.rests());
+        let wait = wait.min(k.tag.rests()).min(if k.wear.is_some_and(|w| w.fades) { LOOK } else { u32::MAX });
         unsafe { MsgWaitForMultipleObjects(None, false, wait, QS_ALLINPUT) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS};
+    #[test]
+    fn a_program_that_keeps_the_screen_on_is_noticed() {
+        unsafe { SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED) };
+        let on = lit();
+        unsafe { SetThreadExecutionState(ES_CONTINUOUS) };
+        assert!(on);
     }
 }

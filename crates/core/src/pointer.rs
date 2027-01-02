@@ -79,6 +79,8 @@ pub struct Wear {
     pub shake: bool,
     /// What is good to know while typing, next to the pointer over text.
     pub badges: bool,
+    /// Gone while a video plays and the mouse rests.
+    pub fades: bool,
     /// Whether things may come and go softly.
     pub moves: bool,
     /// The colour of the ring and the wheel.
