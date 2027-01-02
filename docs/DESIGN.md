@@ -657,6 +657,10 @@ A running program cannot be overwritten, but it can be renamed. So:
    windows by then, the names are changed back, the old version starts, and says what happened.
 4. The new copy deletes `smooth.old.exe` once that is over.
 
+The program that is replaced is the one that runs, so it has to be the installed one, which Windows also starts. A copy that was downloaded therefore never
+runs from where it lies: it installs itself and starts that (`install::moved_in`). It knows by the mark browsers leave on a file, or by the
+folder for downloads. One that somebody has built is neither, and just runs.
+
 So two things have to stay as they are, because older versions rely on them: the name of the file in a release, and the answer to `--version`.
 
 ## Files

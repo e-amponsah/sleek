@@ -182,6 +182,10 @@ If it differs, do not run the file. If it is the same, you have the published fi
 a [suspected false alarm](https://www.microsoft.com/wdsi/filesubmission), with the name Defender gave. Names that end in `!ml` come from
 machine learning and not from a known virus, but only Microsoft can take the detection back. Please leave Defender switched on.
 
+**Open the file you downloaded** and Sleek installs itself for your account, without an administrator. If an older one is there, it takes its place,
+and your settings stay. If the one that is there is as new or newer, that one opens; `--install` goes back to an older one all the same. After that you can
+delete the download. `--try` shows it beside the Windows taskbar without installing anything.
+
 `--quit` ends it, and `--uninstall` (or *Installed apps* in Windows) removes it, with everything it added elsewhere. Settings, to-dos and the rest live in
 `%LOCALAPPDATA%\Sleek`; `config.toml` can be edited by hand, and a change counts as soon as the file is saved. They are only deleted if you say so.
 *Settings → Privacy* writes the settings into a file for another PC, and reads them from one.

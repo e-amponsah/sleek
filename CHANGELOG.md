@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.3.3
+
+### Better
+
+- A Sleek you have downloaded installs itself when you open it, and takes the place of the older one. So Windows always starts the version
+  you got last, whether you downloaded it or updated from inside. `sleek.exe --try` still shows it without installing anything.
+
 ## 0.3.2
 
 ### Better

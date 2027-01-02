@@ -2,9 +2,10 @@
 //! the connection to Claude Code. All of it belongs to the current user and can be undone.
 use crate::win::{call, Call};
 use smooth_core::i18n::{pair, tr};
+use smooth_core::release::Version;
 use smooth_core::store::write_atomic;
 use smooth_core::APP;
-use smooth_platform::{apps, signin, taskbar, util};
+use smooth_platform::{apps, downloads, signin, taskbar, util};
 use std::io::{Read, Write};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -115,7 +116,9 @@ fn shortcut() -> PathBuf {
 
 /// Ask the running copy to leave, and wait until its file is free.
 fn stop(file: &Path) -> Done {
-    call(Call::Quit);
+    if let Some(pid) = call(Call::Quit) {
+        crate::guard::ended(pid, Duration::from_secs(10));
+    }
     for _ in 0..60 {
         if !file.exists() || std::fs::OpenOptions::new().write(true).open(file).is_ok() {
             return Ok(());
@@ -128,6 +131,24 @@ fn stop(file: &Path) -> Done {
 /// Whether this is the installed copy, and not one that runs from where it was downloaded to.
 pub fn installed() -> bool {
     exe() == home().join("sleek.exe")
+}
+/// Is a downloaded one to take the place of the one that is installed? Not an older one: whoever opens that again by mistake
+/// would go back without knowing. `--install` still does it.
+fn replaces(own: Version, there: Option<Version>) -> bool {
+    there.is_none_or(|v| own > v)
+}
+/// A copy that was downloaded and opened installs itself, or leaves it to the one that is installed if that is as new. Otherwise two
+/// would lie there, and Windows would start the one nobody has updated. `false`: go on from here.
+pub fn moved_in() -> bool {
+    if installed() || std::env::var_os("SMOOTH_HOME").is_some() || !downloads::is_one(&exe()) {
+        return false;
+    }
+    let to = home().join("sleek.exe");
+    let there = to.is_file().then(|| crate::update::says(&to)).flatten().and_then(|s| Version::parse(s.rsplit(' ').next()?));
+    if replaces(Version::own(), there) {
+        return install().inspect_err(failed).is_ok();
+    }
+    call(Call::Show).is_some() || detached(&to).is_ok()
 }
 /// Install from inside the running program. A second process does it, as this one has to leave for the installed copy.
 pub fn begin() -> Done {
@@ -426,6 +447,12 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
         assert_eq!((at_first, updated), (start.clone(), start));
         assert!(same, "{later:?}");
+    }
+    #[test]
+    fn only_a_newer_one_moves_in() {
+        let v = Version(0, 3, 10);
+        assert!(replaces(v, None) && replaces(v, Some(Version(0, 3, 9))));
+        assert!(!replaces(v, Some(v)) && !replaces(v, Some(Version(0, 4, 0))));
     }
     #[test]
     fn notices_that_the_copy_to_start_is_gone() {

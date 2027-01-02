@@ -59,6 +59,7 @@ fn main() {
     smooth_core::i18n::set_language(util::system_look().language);
     match first {
         "" if arg(1) == install::SIGN_IN => install::sign_in(),
+        "" if install::moved_in() => {}
         "" | "--try" => run(first == "--try"),
         "--render" => {
             if let Err(e) = render::run(&args[1..]) {

@@ -51,19 +51,18 @@ takes the place of the Windows one in every program that does not draw its own.
 
 ## Getting it
 
-You need Windows 11 on an x64 PC. Download `sleek.exe` from the [latest release](https://github.com/e-amponsah/sleek/releases/latest). It is one file:
+You need Windows 11 on an x64 PC. Download `sleek.exe` from the [latest release](https://github.com/e-amponsah/sleek/releases/latest) and open it. It installs itself
+for your account, without an administrator, and takes the place of an older version. To look at it first, without installing anything:
 
 ```
 sleek.exe --try         beside the Windows taskbar, no keys taken
-sleek.exe               the real thing
-sleek.exe --install     copies it to your programs, with a shortcut
 ```
 
 The file is not signed, so Windows may warn about it the first time. The release page has its SHA-256 sum to compare with.
 
 When there is a new version the pill says so, and nothing is installed without your click. To remove Sleek, use *Installed apps* in Windows or `sleek.exe --uninstall`.
 
-**If you already use Smooth:** only one of the two runs at a time. `sleek.exe --install` copies the settings of Smooth, unless Sleek
+**If you already use Smooth:** only one of the two runs at a time. Installing Sleek copies the settings of Smooth, unless Sleek
 already has its own, and leaves the originals where they are.
 
 ## Your taskbar always comes back
