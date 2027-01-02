@@ -54,20 +54,20 @@ def save(scene, name):
     Image.fromarray((np.clip(scene[0], 0, 1) * 255 + 0.5).astype('u1')).save(f'{OUT}/{name}.jpg', quality=92, subsampling=0, optimize=True)
 
 
-H = 960
+H = 840
 TOP = True
 s = wall('amber', 0, 0, 1920, H)
 put(s, 'dark-music', 0, 0, (0, 0, 1920, 69))
-for name, x in (('dark-quick', 110), ('dark-home', 580), ('dark-start', 1170)):
+for name, x in (('dark-quick', 105), ('dark-home', 594), ('dark-start', 1111)):
     a, b, w, h = panel(name)
     put(s, name, x - AROUND, b - 1, (a - AROUND, b - 1, w + 2 * AROUND, h + 1 + AROUND))
 save(s, 'dark')
 
 TOP = False
-s = wall('light', 0, 120, 1920, H)
+s = wall('light', 0, 240, 1920, H)
 tall = view('light-home')[0].shape[0]
 put(s, 'light-home', 0, H - BAR, (0, tall - BAR, 1920, BAR))
-for name, x in (('light-weather', 110), ('light-home', 580), ('light-start', 1170)):
+for name, x in (('light-weather', 101), ('light-home', 602), ('light-start', 1115)):
     a, b, w, h = panel(name)
     tall = view(name)[0].shape[0]
     put(s, name, x - AROUND, H - tall + b - AROUND, (a - AROUND, b - AROUND, w + 2 * AROUND, h + AROUND + 1))
@@ -77,3 +77,18 @@ s = wall('dusk', 200, 150, 1500, 694)
 for name, x, y in (('clips', 30, 26), ('pill-shot', 1065, 92), ('shot', 965, 228)):
     put(s, name, x, y)
 save(s, 'clipboard')
+
+def lay(scene, name, x, y):
+    """One of the files of `pointers`, with its middle at x, y."""
+    a = np.asarray(Image.open(f'{VIEWS}/pointers/{name}.png').convert('RGBA')).astype('f4') / 255
+    h, w = a.shape[:2]
+    at = np.s_[int(y - h / 2) : int(y - h / 2) + h, int(x - w / 2) : int(x - w / 2) + w]
+    scene[0][at] = a[..., :3] * a[..., 3:] + scene[0][at] * (1 - a[..., 3:])
+
+
+s = wall('violet', 200, 150, 1500, 740)
+put(s, 'pointer', 20, 20)
+for row, style in enumerate(('solid', 'glass', 'contrast', 'accent')):
+    for n, shape in enumerate(('arrow', 'hand', 'text', 'nwse')):
+        lay(s, f'{style}-{shape}', 1050 + n * 120, 130 + row * 160)
+save(s, 'pointer')

@@ -83,7 +83,8 @@ of their own, such as games, keep theirs. Switch it on under *Settings → Mouse
 It stays exactly where the mouse is, or glides softly after it. A click lands where the mouse is, also while the pointer is still on its way. Once the mouse
 stops, or is above Start or in a game, the pointer is the exact one again. You can also have a ring where you click, small arrows that show which way
 you scroll, and a pointer that grows when you shake the mouse, so that you find it again. Over text, a small badge next to the
-pointer shows that Caps Lock is on, and for a moment which language the keyboard has changed to. Nothing of this moves when Windows is told to show no animations.
+pointer shows that Caps Lock is on, and for a moment which language the keyboard has changed to. Next to the pointer a
+small sign also tells when a program uses your microphone while it is muted, and the pointer fades when it rests on a video for three seconds. Nothing of this moves when Windows is told to show no animations.
 
 Colours follow the wallpaper. There is a dark and a light theme, keyboard control everywhere, names and values for screen readers,
 and no movement when Windows is told to show no animations, or when you switch them off in Sleek alone.
@@ -143,7 +144,7 @@ goes to the next, and a right click opens a menu to add or close one.
 If an open window is missing from the bar and Alt+Tab, look under *Settings → Apps and windows → Always show*. Apps that ask to be left out are listed
 there, and so are overlays that let clicks through. Switch one on to see its windows.
 
-To keep a notification-area icon on the bar, open quick settings and drag it there, or choose *Pin icons* beside *In the background*.
+To keep a notification-area icon on the bar, open quick settings and drag it there, or click the pin beside *In the background*.
 You can also use *Settings → Islands → Tray icons*, where icons you never need can be hidden. Pinned icons appear together while their
 apps are running. Drag them to change their order or to take one off the bar, and the rim of the group to move it. When space runs out,
 select the count to see the rest in quick settings. If a click on an app that only runs in the notification area starts a second one, choose

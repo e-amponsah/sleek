@@ -26,8 +26,12 @@ paint() {
 }
 top='set=bar.edge="top"'
 paint dark-music bar accent=#ffb443 "$top" open=pill-music
-for panel in quick home start; do paint "dark-$panel" bar accent=#ffb443 "$top" "open=$panel"; done
-for panel in weather home start; do paint "light-$panel" bar light accent=#d9486f "open=$panel"; done
+# The large Start has room for all of the apps.
+large='set=search.start_size="large"'
+for panel in quick home start; do paint "dark-$panel" bar accent=#ffb443 "$top" "$large" "open=$panel"; done
+for panel in weather home start; do paint "light-$panel" bar light accent=#d9486f "$large" "open=$panel"; done
+paint pointer settings-pointer accent=#8b7bff set=pointer.on=true set=pointer.motion=\"glide\"
+"$sleek" --render pointers "$views/pointers" scale=3 accent=#8b7bff
 for view in clips shot pill-shot; do paint "$view" "$view" accent=#ffb443; done
 "$python" film/src/scenes.py "$views" docs/images
 

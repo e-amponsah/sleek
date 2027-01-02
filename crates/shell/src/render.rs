@@ -95,6 +95,9 @@ pub fn run(args: &[String]) -> Result<()> {
             };
             return layers(&gfx, staged, icons, &dir, &names, scale);
         }
+        if name == "pointers" {
+            return pointers(std::path::Path::new(args.get(1).map_or(".", |s| s.as_str())), scale, st.accent);
+        }
         let Some(list) = pick(&mut st, name) else {
             eprintln!("unknown view: {name}");
             std::process::exit(2);
@@ -673,6 +676,20 @@ fn copy(st: &mut State) {
 
 /// The parts of views, each in a file of its own and without the glass, for putting them together elsewhere.
 /// `layers.json` says where everything goes. A view can have a value: `pill-volume:0.4`, `search:timer 10`.
+/// The shapes of the mouse pointer in each style, as files: `smooth --render pointers folder scale=3`.
+fn pointers(dir: &std::path::Path, scale: f32, accent: Color) -> Result<()> {
+    use smooth_core::config::PointerStyle::*;
+    use smooth_core::pointer::{draw, Look, Shape};
+    let _ = std::fs::create_dir_all(dir);
+    let save = |name: String, w: u32, h: u32, bgra: Vec<u8>| os::image::save_png(&dir.join(name + ".png"), &Pixels { w, h, bgra });
+    for (name, style, body) in [("solid", Solid, rgb(0xffffff)), ("glass", Glass, rgb(0xffffff)), ("contrast", Contrast, rgb(0x1b1b20)), ("accent", Solid, accent)] {
+        for shape in Shape::ALL {
+            let p = draw(shape, &Look { style, body, size: 1.0 }, scale, 0.2);
+            save(format!("{name}-{shape:?}").to_lowercase(), p.side, p.side, p.bgra)?;
+        }
+    }
+    Ok(())
+}
 fn layers(gfx: &Rc<Gfx>, demo: impl Fn() -> State, mut icons: std::collections::HashMap<String, Option<Rc<Bitmap>>>, dir: &std::path::Path, names: &[&String], scale: f32) -> Result<()> {
     let _ = std::fs::create_dir_all(dir);
     let sh = &gfx.shared;
