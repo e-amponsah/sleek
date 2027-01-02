@@ -1418,7 +1418,11 @@ fn about(l: &mut List) {
     match (&u.stage, u.newer()) {
         (Stage::Fetching(_) | Stage::Ready, _) => drop(l.row(&title, tr("Fetching the new version"), 0.0)),
         (_, Some(r)) => l.button(&title, &tr("Smooth {} is here").replace("{}", &r.version.to_string()), tr("See what is new"), Act::Open(What::Update)),
-        (Stage::Looking, _) => drop(l.row(&title, tr("Looking for a new version…"), 0.0)),
+        (Stage::Looking, _) => {
+            if let Some(mut r) = l.row(&title, tr("Looking for a new version…"), 20.0) {
+                l.ui.working(r.cut_right(20.0), 16.0, l.ui.c.accent);
+            }
+        }
         (Stage::Failed(e), _) => l.button(&title, e, tr("Look again"), Act::LookForUpdate),
         (Stage::Rest, None) if u.looked.is_some() => l.button(&title, &format!("{} · {}", tr("This is the newest version"), last()), tr("Look again"), Act::LookForUpdate),
         (Stage::Rest, None) => l.button(&title, "", tr("Look for a new one"), Act::LookForUpdate),

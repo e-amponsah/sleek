@@ -254,6 +254,8 @@ pub struct Out {
     pub ring: Option<(Rect, f32)>,
     pub sprites: Vec<Sprite>,
     pub wave: Option<(Rect, Color)>,
+    /// What goes round while something is under way.
+    pub turning: Vec<Turning>,
     pub thumbs: Vec<(isize, Rect)>,
     /// Texts too long for their places: they scroll by.
     pub marquee: Vec<Passing>,
@@ -264,6 +266,25 @@ pub struct Out {
     pub centre: Option<Rect>,
     /// Text fields: where the text starts, how wide it is, its size.
     pub edits: Vec<(Field, Rect, f32)>,
+}
+/// A sign that turns in its place: a glyph, or else a ring with a part of it lit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Turning {
+    pub r: Rect,
+    pub glyph: Option<char>,
+    pub size: f32,
+    pub color: Color,
+    /// The rest of the ring.
+    pub track: Color,
+}
+impl Turning {
+    /// As it is when it stands still.
+    pub fn draw(&self, p: &Painter, r: Rect) {
+        match self.glyph {
+            Some(g) => p.icon(g, r, self.size, self.color),
+            None => p.ring(r.cx(), r.cy(), (self.size - 2.0) / 2.0, 2.0, 0.28, self.color, self.track),
+        }
+    }
 }
 /// A text that scrolls by in its place.
 #[derive(Clone)]
@@ -292,6 +313,7 @@ impl Out {
         self.pin_cells.iter_mut().chain(&mut self.leaves).chain(&mut self.caret).chain(&mut self.centre).for_each(flip);
         self.body.iter_mut().chain(&mut self.day).chain(&mut self.ring).for_each(|b| flip(&mut b.0));
         self.wave.iter_mut().for_each(|w| flip(&mut w.0));
+        self.turning.iter_mut().for_each(|t| flip(&mut t.r));
         self.marquee.iter_mut().for_each(|t| flip(&mut t.r));
         self.verse.iter_mut().for_each(|t| flip(&mut t.0));
     }
@@ -424,6 +446,31 @@ impl<'a, 'p> Ui<'a, 'p> {
         // Without words on it, it says them when pointed at.
         s.tip = Some(label.into());
         s
+    }
+    /// Something is under way here. Where nothing is to move, the sign only stands there.
+    fn turning(&mut self, t: Turning) {
+        if self.st.moves() {
+            self.out.turning.push(t);
+        } else {
+            t.draw(self.p, t.r);
+        }
+    }
+    /// A ring that goes round in the middle of `r`, `size` wide.
+    pub fn working(&mut self, r: Rect, size: f32, color: Color) {
+        let track = self.c.track;
+        self.turning(Turning { r: r.center(size, size), glyph: None, size, color, track });
+    }
+    /// A button that is at work: the same as before, but its sign turns, and there is nothing to click. `says`: what it is doing.
+    pub fn button_at_work(&mut self, r: Rect, glyph: char, label: &str, says: &str) {
+        let (q, c) = ((r.h / 2.0).min(14.0), self.c);
+        self.plate(r, q, c.track);
+        let w = self.p.measure(label, 13.0, 600) + 22.0;
+        let mut row = r.center(w.min(r.w - 12.0), r.h);
+        // A whole square around the sign, so that it turns around its own middle.
+        self.turning(Turning { r: row.cut_left(16.0).center(16.0, 16.0), glyph: Some(glyph), size: 14.0, color: c.accent, track: c.track });
+        row.cut_left(6.0);
+        self.text(label, row, 13.0, 600, c.dim);
+        self.spot(r, says, q, Act::None).glow = None;
     }
     pub fn button(&mut self, r: Rect, glyph: Option<char>, label: &str, kind: Kind, act: Act) -> &mut Spot {
         let (bg, fg) = match kind {

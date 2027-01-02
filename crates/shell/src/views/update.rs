@@ -64,7 +64,12 @@ pub fn draw(ui: &mut Ui) {
         (Stage::Looking, _) => tr("Looking for a new version…").into(),
         _ => tr("This is the newest version").into(),
     };
-    ui.text(&sub, rect(head.x, head.y + 26.0, head.w, 18.0), 12.5, 400, c.dim);
+    let mut line = rect(head.x, head.y + 26.0, head.w, 18.0);
+    if !newer && u.stage == Stage::Looking {
+        ui.working(line.cut_left(14.0), 13.0, c.accent);
+        line.cut_left(7.0);
+    }
+    ui.text(&sub, line, 12.5, 400, c.dim);
 
     let mut foot = a.cut_bottom(FOOT);
     a.cut_bottom(18.0);

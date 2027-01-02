@@ -1,10 +1,10 @@
 //! A piece of glass together with what is in it. Painting happens only here; everything that
 //! moves is handed to the compositor.
 use crate::state::{Act, Field, State, What};
-use crate::ui::{draw_sprite, Ctx, Drawn, Out, Spot, Sprite, Ui};
+use crate::ui::{draw_sprite, Ctx, Drawn, Out, Spot, Sprite, Turning, Ui};
 use crate::views;
 use smooth_compose::glass::{fade, go, put, scale, zoom};
-use smooth_compose::parts::{glide, push, soft_edges, Caret, Frame, Lens, Marquee, Verse, Wave};
+use smooth_compose::parts::{glide, push, soft_edges, Caret, Frame, Lens, Marquee, Spin, Verse, Wave};
 use smooth_compose::play;
 use smooth_compose::reading::reads_rtl;
 use smooth_compose::{Gfx, Glass, GlassStyle, Layer, Shape};
@@ -88,6 +88,35 @@ impl Drop for DragIcon {
     }
 }
 
+/// The signs that turn on a page or in a list.
+#[derive(Default)]
+struct Spins(Vec<(Turning, Spin)>);
+impl Spins {
+    /// Whoever is there already goes on turning, also when the page is painted anew or its place has changed.
+    fn show(&mut self, cx: &Cx, kids: &VisualCollection, want: &[Turning]) -> Result<()> {
+        let mut old = std::mem::take(&mut self.0);
+        for t in want {
+            let r = px(t.r, cx.scale);
+            let same = |o: &Turning| Turning { r: t.r, ..*o } == *t && (px(o.r, cx.scale).w, px(o.r, cx.scale).h) == (r.w, r.h);
+            let s = match old.iter().position(|o| same(&o.0)) {
+                Some(i) => {
+                    let s = old.swap_remove(i).1;
+                    s.place(r)?;
+                    s
+                }
+                None => {
+                    let s = Spin::new(cx.gfx, r, cx.scale, t.glyph.is_none(), |p| t.draw(p, p.area()))?;
+                    fade(s.visual(), Some(0.0), 1.0, cx.motion.content_in(), Duration::ZERO)?;
+                    kids.InsertAtTop(s.visual())?;
+                    s
+                }
+            };
+            self.0.push((*t, s));
+        }
+        old.iter().try_for_each(|o| kids.Remove(o.1.visual()))
+    }
+}
+
 /// The scrolled part. It is painted in strips, and only the ones near the view exist.
 struct Body {
     clip: ContainerVisual,
@@ -99,6 +128,7 @@ struct Body {
     ring: Option<Frame>,
     focus: Option<Frame>,
     caret: Option<Caret>,
+    spins: Spins,
     /// The mark that shows how far down the list is.
     thumb: SpriteVisual,
     /// The pointer is at it, so it stays in sight and can be dragged.
@@ -153,6 +183,7 @@ impl Body {
             ring: None,
             focus: None,
             caret: None,
+            spins: Spins::default(),
             thumb,
             held: false,
             area,
@@ -230,6 +261,7 @@ impl Body {
                 }
             }
         }
+        self.spins.show(cx, &kids, &self.out.turning)?;
         match (self.out.caret, &self.caret) {
             (Some(r), Some(c)) => c.place(px(r, k))?,
             (Some(r), None) => {
@@ -468,6 +500,7 @@ pub struct Page {
     focus: Option<Frame>,
     caret: Option<Caret>,
     wave: Option<(Rect, Color, Wave)>,
+    spins: Spins,
     marquee: Vec<(Rect, String, Marquee)>,
     verse: Option<(Rect, String, Verse)>,
     sprites: HashMap<String, Live>,
@@ -504,6 +537,7 @@ impl Page {
             focus: None,
             caret: None,
             wave: None,
+            spins: Spins::default(),
             marquee: vec![],
             verse: None,
             sprites: HashMap::new(),
@@ -675,6 +709,7 @@ impl Page {
                 }
             }
         }
+        self.spins.show(cx, &kids, &self.out.turning)?;
         let passing = self.out.marquee.clone();
         // Whoever is there already goes on from where it has got to.
         let (stay, go): (Vec<_>, Vec<_>) = std::mem::take(&mut self.marquee).into_iter().partition(|m| passing.iter().any(|p| m.0 == px(p.r, k) && m.1 == p.text));

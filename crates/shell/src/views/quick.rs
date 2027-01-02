@@ -318,6 +318,14 @@ fn wide(ui: &mut Ui, r: Rect, t: Tile, glyph: char, title: &str, sub: &str, on: 
     ui.text(sub, rect(a.x, a.cy() + 1.0, a.w, 16.0), 11.5, 400, c.dim);
 }
 
+/// A ring around the sign of a wide tile while that is being connected.
+fn under_way_on(ui: &mut Ui, r: Rect, busy: bool, on: bool) {
+    if busy {
+        let color = if on { ui.c.on_accent } else { ui.c.accent };
+        ui.working(r.inset(11.0, 0.0).cut_left(36.0), 33.0, color);
+    }
+}
+
 fn small(ui: &mut Ui, r: Rect, t: Tile, glyph: char, label: &str, on: Option<bool>, act: Act) {
     let c = ui.c;
     let lit = on == Some(true);
@@ -374,6 +382,7 @@ fn wide_tile(ui: &mut Ui, r: Rect, t: Tile) {
                     wide(ui, r, t, net_glyph(st), tr("Network"), name, n.online, act, w.map(|_| open(Quick::Wifi)))
                 }
             }
+            under_way_on(ui, r, n.joining.is_some(), n.wifi == Some(true));
         }
         Tile::Bluetooth => {
             let on = n.bluetooth.unwrap_or(false);
@@ -387,6 +396,7 @@ fn wide_tile(ui: &mut Ui, r: Rect, t: Tile) {
                 None => tr("On"),
             };
             wide(ui, r, t, g::BLUETOOTH, "Bluetooth", sub, on, Act::Bluetooth(!on), n.bluetooth.map(|_| open(Quick::Bluetooth)));
+            under_way_on(ui, r, n.devices.iter().any(|d| n.asked(d).is_some_and(|a| !a.failed)), on);
         }
         Tile::Sound => {
             let out = st.sound.devices.iter().find(|d| d.id == st.sound.device);
@@ -405,6 +415,7 @@ fn wide_tile(ui: &mut Ui, r: Rect, t: Tile) {
                 None => on.map_or(tr("Not connected"), |v| &v.name),
             };
             wide(ui, r, t, g::VPN, "VPN", sub, on.is_some(), dial(st), Some(open(Quick::Vpn)));
+            under_way_on(ui, r, n.dialing.is_some(), on.is_some());
         }
         _ => {}
     }
@@ -569,6 +580,8 @@ fn drive(ui: &mut Ui, r: Rect, d: &Drive) {
         ui.plate(b, 10.0, c.track);
         ui.center(label, b, 12.0, 600, c.text);
         ui.spot(b, &pair(label, name), 10.0, Act::Eject(d.number));
+    } else {
+        ui.working(rect(b.right() - 20.0, b.y, 20.0, b.h), 16.0, c.accent);
     }
 }
 
@@ -592,7 +605,7 @@ fn wifi(ui: &mut Ui, mut a: Rect) {
         let refresh = foot.cut_left(132.0);
         foot.cut_left(8.0);
         if st.net.scanning {
-            ui.button(refresh, None, tr("Refreshing…"), Kind::Quiet, Act::None).glow = None;
+            ui.button_at_work(refresh, g::REFRESH, tr("Refresh"), tr("Refreshing…"));
         } else {
             ui.button(refresh, Some(g::REFRESH), tr("Refresh"), Kind::Normal, Act::RefreshWifi);
         }
@@ -754,6 +767,8 @@ pub fn body(ui: &mut Ui, q: Quick) {
                     ui.p.icon(g::LOCK, r.cut_right(18.0), 11.0, c.faint);
                 }
                 if joining {
+                    ui.working(r.cut_right(20.0), 16.0, c.accent);
+                    r.cut_right(8.0);
                     ui.text(&w.ssid, rect(r.x, r.y + 4.0, r.w, 20.0), 13.0, 600, c.text);
                     ui.text(tr("Connecting…"), rect(r.x, r.y + 22.0, r.w, 16.0), 11.5, 400, c.dim);
                 } else if w.connected {
@@ -871,10 +886,11 @@ fn line(ui: &mut Ui, r: Rect, (t, glyph): (Tile, char), name: &str, (sub, col): 
             ui.center(label, b, 12.0, 600, c.text);
         }
         Some(_) => ui.p.icon(g::RIGHT, q.cut_right(12.0), 11.0, c.faint),
-        None => {}
+        // It is being connected, or let go.
+        None => ui.working(q.cut_right(20.0), 16.0, c.accent),
     }
     if let Some(b) = battery {
-        q.cut_right(if act.is_some() { 10.0 } else { 0.0 });
+        q.cut_right(10.0);
         ui.right(&smooth_core::i18n::percent(b), q.cut_right(44.0), 12.5, 600, device_color(b, &c));
     }
     q.cut_right(8.0);
@@ -941,6 +957,33 @@ mod tests {
         assert!(device(&st, &phones).is_none() && device(&st, &mouse).is_some());
         st.net.asked = asked(true);
         assert!(matches!(device(&st, &phones), Some(Act::Device(_, true))));
+    }
+    #[test]
+    fn a_sign_turns_only_while_something_is_under_way() {
+        use crate::ui::tests::{screen, state, Easel};
+        use smooth_core::config::Animations;
+        let (easel, ctx) = (Easel::new(), screen(1080.0));
+        let turns = |st: &State, q: Quick| {
+            let out = easel.draw(st, ctx, size(st, ctx, q), |ui| draw(ui, q));
+            let list = out.body.map_or(0, |(a, h)| easel.draw(st, ctx, (a.w, h), |ui| body(ui, q)).turning.len());
+            (out.turning.len(), list)
+        };
+        let all = [Quick::Main, Quick::Wifi, Quick::Bluetooth, Quick::Vpn];
+        let mut st = state();
+        (st.net.wifi, st.net.bluetooth) = (Some(true), Some(true));
+        st.net.networks = ["home", "other"].map(|n| Wifi { ssid: n.into(), ..Default::default() }).into();
+        st.net.devices = vec![Bluetooth { container: 1, audio: true, ..Default::default() }];
+        st.net.vpns = vec![smooth_platform::vpn::Vpn { name: "Work".into(), ..Default::default() }];
+        st.cfg.quick.tiles = vec![Tile::Network, Tile::Bluetooth, Tile::Vpn];
+        assert_eq!(all.map(|q| turns(&st, q)), [(0, 0); 4], "nothing is going on");
+        st.net.scanning = true;
+        assert_eq!(turns(&st, Quick::Wifi), (1, 0));
+        st.net.joining = Some("other".into());
+        st.net.asked = vec![smooth_platform::net::Asked { device: 1, connect: true, failed: false }];
+        st.net.dialing = Some(("Work".into(), true));
+        assert_eq!(all.map(|q| turns(&st, q)), [(3, 0), (1, 1), (0, 1), (0, 1)]);
+        st.cfg.look.animations = Animations::Off;
+        assert_eq!(all.map(|q| turns(&st, q)), [(0, 0); 4], "they stand still where nothing is to move");
     }
     #[test]
     fn mixer_keeps_volume_and_tray_in_place() {

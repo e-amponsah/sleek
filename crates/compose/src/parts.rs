@@ -2,7 +2,7 @@
 //! started they cost the program nothing. Sizes are physical pixels.
 use crate::gfx::{Gfx, Layer};
 use crate::glass::{fade, go, put, single, span, ui_color};
-use crate::painter::TextStyle;
+use crate::painter::{Painter, TextStyle};
 use crate::springs::swing;
 use smooth_motion::Spring;
 use smooth_shapes::color::Color;
@@ -199,6 +199,41 @@ impl Wave {
             self.props.StartAnimation(n, &a)?;
         }
         Ok(())
+    }
+}
+
+/// A sign that goes round and round for as long as something is under way. It is there only until then.
+pub struct Spin {
+    layer: Layer,
+}
+impl Spin {
+    /// `r` is its place, and `draw` paints it upright. `even`: always as fast, as a ring goes; else each round swings out.
+    pub fn new(gfx: &Rc<Gfx>, r: Rect, scale: f32, even: bool, draw: impl FnOnce(&mut Painter)) -> Result<Spin> {
+        let c = &gfx.compositor;
+        let layer = gfx.layer()?;
+        layer.paint(r.w / scale, r.h / scale, scale, draw)?;
+        let v = &layer.visual;
+        v.SetCenterPoint(v3(r.w / 2.0, r.h / 2.0))?;
+        let a = c.CreateScalarKeyFrameAnimation()?;
+        a.InsertKeyFrame(0.0, 0.0)?;
+        if even {
+            a.InsertKeyFrameWithEasingFunction(1.0, 360.0, &c.CreateLinearEasingFunction()?)?;
+        } else {
+            a.InsertKeyFrameWithEasingFunction(1.0, 360.0, &c.CreateCubicBezierEasingFunction(v2(0.45, 0.1), v2(0.55, 0.9))?)?;
+        }
+        a.SetDuration(span(Duration::from_millis(if even { 900 } else { 1100 })))?;
+        a.SetIterationBehavior(AnimationIterationBehavior::Forever)?;
+        v.StartAnimation(h!("RotationAngleInDegrees"), &a)?;
+        let s = Spin { layer };
+        s.place(r)?;
+        Ok(s)
+    }
+    /// Somewhere else, without beginning anew.
+    pub fn place(&self, r: Rect) -> Result<()> {
+        self.layer.visual.SetOffset(v3(r.x, r.y))
+    }
+    pub fn visual(&self) -> &SpriteVisual {
+        &self.layer.visual
     }
 }
 

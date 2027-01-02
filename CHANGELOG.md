@@ -12,6 +12,9 @@ those who use Smooth: what they will notice, in plain words.
 
 ### Better
 
+- What is under way can be seen: the sign of Refresh turns while Wi-Fi networks are looked for, and a small ring goes round while a
+  network, a Bluetooth device or a VPN connects, a drive is ejected, or a new version is looked for. Nothing turns when nothing is going
+  on, or where animations are off.
 - Start, search, the panel of the pill, the player and the calendar are smaller and tidier. Start shows the first of your pinned apps,
   four recent files and the beginning of all apps; the rest is a scroll away. Settings → Start and search still has a larger Start.
 
