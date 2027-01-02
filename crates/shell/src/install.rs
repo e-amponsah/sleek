@@ -4,7 +4,7 @@ use crate::win::{call, Call};
 use smooth_core::i18n::{pair, tr};
 use smooth_core::store::write_atomic;
 use smooth_core::APP;
-use smooth_platform::{apps, taskbar, util};
+use smooth_platform::{apps, signin, taskbar, util};
 use std::io::{Read, Write};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -22,6 +22,9 @@ type Done = windows::core::Result<()>;
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 /// Task Manager's switch for it.
 const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+/// Said by whatever starts us when somebody signs in. It comes after an empty argument, so that an older version, which does not
+/// know it, just starts.
+pub const SIGN_IN: &str = "--signin";
 const REMOVE: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Sleek";
 
 fn exe() -> PathBuf {
@@ -51,18 +54,53 @@ pub fn autostart() -> bool {
 /// The copy that was to start with Windows is gone or lies elsewhere now: then it is this one. Another copy that is
 /// still there was chosen, and stays.
 pub fn mend_autostart() {
-    if util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some_and(|e| !starts(&e)) {
-        let _ = util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{}\"", exe().display()));
+    if util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some_and(|e| !starts(&e) || ours(&e) && e != entry()) {
+        let _ = util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &entry());
     }
+    std::thread::spawn(follow);
+}
+fn entry() -> String {
+    format!("\"{}\" \"\" {SIGN_IN}", exe().display())
+}
+fn ours(entry: &str) -> bool {
+    Path::new(&smooth_core::removal::split(entry, |p| Path::new(p).is_file()).0) == exe()
+}
+/// Windows takes its time with its list, so a task starts us as well. The list stays what decides, as people find it in Task Manager and in the
+/// settings of Windows, and it helps where no task can be made.
+fn follow() {
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE.lock();
+    match util::reg_text(HKEY_CURRENT_USER, RUN, APP) {
+        Some(e) if ours(&e) => drop(signin::set(&exe(), &format!("\"\" {SIGN_IN}"))),
+        Some(_) => {}
+        None => signin::remove(),
+    }
+}
+/// Started by the task or by the list, whichever is first. The other finds us there and has nothing to do.
+pub fn sign_in() {
+    if !autostart() {
+        return;
+    }
+    signin::wait_for_desktop(Duration::from_secs(60));
+    if !crate::guard::running() {
+        // A process of a task belongs to the task, and so would every program that is opened from the bar.
+        let _ = detached(&exe());
+    }
+}
+fn detached(program: &Path) -> std::io::Result<()> {
+    let spawn = |flags: u32| Command::new(program).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).creation_flags(flags).spawn();
+    let base = CREATE_NEW_PROCESS_GROUP.0 | DETACHED_PROCESS.0;
+    spawn(base | CREATE_BREAKAWAY_FROM_JOB.0).or_else(|_| spawn(base)).map(drop)
 }
 pub fn set_autostart(on: bool) -> Done {
     util::reg_delete(HKEY_CURRENT_USER, APPROVED, APP);
     if on {
-        util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{}\"", exe().display()))
+        util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &entry())?;
     } else {
         util::reg_delete(HKEY_CURRENT_USER, RUN, APP);
-        Ok(())
     }
+    std::thread::spawn(follow);
+    Ok(())
 }
 
 fn folder(var: &str, rest: &str) -> PathBuf {
@@ -158,9 +196,7 @@ pub fn install() -> Done {
         if util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some() {
             util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{path}\""))?;
         }
-        let spawn = |flags: u32| Command::new(&to).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).creation_flags(flags).spawn();
-        let base = CREATE_NEW_PROCESS_GROUP.0 | DETACHED_PROCESS.0;
-        spawn(base | CREATE_BREAKAWAY_FROM_JOB.0).or_else(|_| spawn(base)).map_err(wrong)?;
+        detached(&to).map_err(wrong)?;
     }
     Ok(())
 }
@@ -193,6 +229,7 @@ pub fn uninstall() -> Done {
         }
     }
     set_autostart(false)?;
+    follow();
     let _ = std::fs::remove_file(shortcut());
     crate::update::clean_beside(&to);
     util::reg_delete_tree(HKEY_CURRENT_USER, REMOVE);

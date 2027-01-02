@@ -33,6 +33,7 @@ pub mod place;
 pub mod pointer;
 pub mod power;
 pub mod privacy;
+pub mod signin;
 pub mod sqlite;
 pub mod stats;
 pub mod tabs;

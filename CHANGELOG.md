@@ -3,6 +3,14 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.3.2
+
+### Better
+
+- Sleek starts right after you sign in. Windows makes the programs in its startup list wait, for more than a minute on a busy PC, so
+  Sleek now has a task of its own for it. *Start with Windows* in the settings, and the startup apps of Windows, switch it on and off as before.
+- The welcome of a new installation has the colours of Sleek. They follow your wallpaper as soon as you are done with it.
+
 ## 0.3.1
 
 ### Better

@@ -620,6 +620,14 @@ A click on one of them offers to end it, after a question. By then the list may 
 that was started at that moment, and never if Windows cannot go on without it. Neither the desktop nor Smooth can be ended there, nor what belongs to
 Windows, unless it has a window.
 
+## Signing in
+
+Explorer starts what is in the `Run` list of the registry only once the computer has calmed down, one program after the other. Measured on a laptop, that
+was 64 seconds after signing in, and 86 until it was our turn. So a task of the Task Scheduler (`platform/signin.rs`) starts us too. The entry in
+the list stays: it is what Task Manager and the settings of Windows show and switch off, and the task asks it first. Whichever comes second finds us running and
+ends. Both say `"" --signin`; that waits for the taskbar of Explorer, and then starts the program outside of the task, as everything opened from the
+bar would belong to the task otherwise. The empty argument is for older versions, which take it for a plain start.
+
 ## Uninstalling
 
 Windows has a list of apps and a list of uninstallers, and nothing that ties one to the other. `core/removal.rs` does, by the name without its

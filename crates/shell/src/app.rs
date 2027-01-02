@@ -2204,6 +2204,8 @@ impl App {
         };
         let accent = match cfg.look.accent.as_str() {
             "windows" => sys.accent.map(|c| smooth_core::color::readable(smooth_core::color::rgb(c))),
+            // It introduces itself in the colours of its mark, whatever the wallpaper. On light glass the bright one would turn brown.
+            "" if !cfg.general.welcomed && !self.run.hands_off => Some(if dark { crate::ui::AMBER } else { smooth_core::color::rgb(0x26262b) }),
             // The file can say any colour, also one that would be lost on dark glass.
             c => Color::parse(c).map(|c| if dark { smooth_core::color::readable(c) } else { c }),
         };
@@ -3780,7 +3782,7 @@ impl App {
         }
         self.unsaved.config = true;
         self.after(Tick::Save, 400);
-        if was.look != now.look || was.general.language != now.general.language || was.bar.round_icons != now.bar.round_icons {
+        if was.look != now.look || was.general.language != now.general.language || was.bar.round_icons != now.bar.round_icons || was.general.welcomed != now.general.welcomed {
             if was.look.font != now.look.font {
                 self.gfx.shared.set_family(&now.look.font);
             }
