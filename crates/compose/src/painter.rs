@@ -330,6 +330,10 @@ impl Bitmap {
         assert_eq!(bgra.len(), (w * h * 4) as usize);
         Rc::new(Bitmap { w, h, bgra, gpu: RefCell::new(None) })
     }
+    /// Drop the copy the device keeps for drawing. The next time it is drawn, it is made again.
+    pub fn let_go(&self) {
+        self.gpu.take();
+    }
 }
 
 pub struct Painter<'a> {

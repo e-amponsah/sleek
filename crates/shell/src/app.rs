@@ -1267,6 +1267,9 @@ impl App {
             Tick::Trim => {
                 if self.shown.panel.is_none() {
                     self.thin_out();
+                    for b in self.st.icons.borrow().values().flatten() {
+                        b.let_go();
+                    }
                     self.gfx.trim();
                     util::give_back();
                 }

@@ -116,6 +116,10 @@ Icons are taken straight from the files they are in. The usual way, `IShellItemI
 256×256 and for as long as the process lives, which made 48 MB for some 230 apps.
 A program with no icon in its file is asked for the one its window shows, and so is a shortcut to one.
 
+Opening Start takes some 100 MB for a moment. Five seconds after the last panel has closed (`Tick::Trim`), what was only kept for speed is given back: the copies
+of icons the device draws from, which are made again from their pixels, and what the heaps hold on to. The manifest asks for the segment heap of Windows,
+because the older one was left with holes it could not give back: after the same use, 58 MB stayed in use with the older one and 47 MB with this one.
+
 ## The loop
 
 ```
