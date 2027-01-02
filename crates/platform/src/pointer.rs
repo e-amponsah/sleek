@@ -28,6 +28,8 @@ enum Cmd {
     Again,
     Caps(bool),
     Language(String),
+    /// Look at whether that has changed.
+    Muted,
     Off(Sender<()>),
 }
 /// Nothing runs before the first time it is switched on.
@@ -82,6 +84,13 @@ pub fn restore() {
     let _ = unsafe { SystemParametersInfoW(SPI_SETCURSORS, 0, None, Default::default()) };
 }
 
+/// Whether a program uses a microphone that is muted.
+static MUTED: AtomicBool = AtomicBool::new(false);
+pub fn muted(on: bool) {
+    if MUTED.swap(on, SeqCst) != on {
+        send(Cmd::Muted);
+    }
+}
 /// Whether a player says that it plays.
 static PLAYING: AtomicBool = AtomicBool::new(false);
 pub fn playing(on: bool) {
@@ -321,12 +330,13 @@ const FADE: f32 = 0.13;
 /// How often to see whether the pointer is another one, while the mouse rests and there is something to tell.
 const GLANCE: u32 = 300;
 
-/// Caps Lock, the letters of a language, the size in percent, and the colour.
-type Says = (bool, String, u32, [u8; 3]);
+/// A muted microphone, Caps Lock, the letters of a language, the size in percent, and the colour.
+type Says = (bool, bool, String, u32, [u8; 3]);
 
-/// What is told next to the pointer over text. Without anything to tell there is no window and nobody listens to the mouse.
+/// What is told next to the pointer: over text what counts while typing, and everywhere that nobody can hear you. Without anything to tell there is no window and nobody listens to the mouse.
 #[derive(Default)]
 struct Tag {
+    muted: bool,
     caps: bool,
     word: Option<(String, Instant)>,
     layer: Option<Layer>,
@@ -342,7 +352,7 @@ struct Tag {
 }
 impl Tag {
     fn tells(&self, w: Option<Wear>) -> bool {
-        w.is_some_and(|w| w.badges) && (self.caps || self.word.is_some() || self.seen > 0.0)
+        w.is_some_and(|w| w.badges && (self.caps || self.word.is_some()) || w.muted && self.muted || (w.badges || w.muted) && self.seen > 0.0)
     }
     /// Whether the mouse is over text. Many programs hide the pointer while somebody types, and that is just when this counts.
     fn over_text(&mut self) -> bool {
@@ -359,15 +369,16 @@ impl Tag {
         }
         self.text.is_some()
     }
-    /// Next to the pointer, which is there. Returns whether it has to be looked at again at once.
-    fn step(&mut self, w: Wear, (x, y): (f32, f32), screen: Option<&Monitor>) -> bool {
+    /// Next to the pointer, unless that is `gone`. Returns whether it has to be looked at again at once.
+    fn step(&mut self, w: Wear, (x, y): (f32, f32), screen: Option<&Monitor>, gone: bool) -> bool {
         if self.word.as_ref().is_some_and(|(_, since)| since.elapsed() > LANGUAGE) {
             self.word = None;
         }
-        let says = self.caps || self.word.is_some();
-        let over = says && self.over_text();
+        let text = w.badges && (self.caps || self.word.is_some()) && self.over_text();
+        let (muted, caps, word) = (w.muted && self.muted, text && self.caps, self.word.as_ref().filter(|_| text).map_or(String::new(), |l| l.0.clone()));
+        let says = !gone && (muted || text);
         let dt = self.last.replace(Instant::now()).map_or(0.0, |l| l.elapsed().as_secs_f32()).clamp(0.004, 0.03);
-        let to = over as u8 as f32;
+        let to = says as u8 as f32;
         self.seen = if w.moves { self.seen + (to - self.seen).clamp(-dt / FADE, dt / FADE) } else { to };
         let Some(layer) = &mut self.layer else { return false };
         if self.seen <= 0.0 {
@@ -377,11 +388,10 @@ impl Tag {
         }
         let s = screen.map_or(1.0, |m| m.scale) * w.look.size.clamp(1.0, 1.6);
         if says {
-            let word = self.word.as_ref().map_or(String::new(), |l| l.0.clone());
-            let is = (self.caps, word, (s * 100.0) as u32, [w.accent.r, w.accent.g, w.accent.b].map(|v| (v * 255.0) as u8));
+            let is = (muted, caps, word, (s * 100.0) as u32, [w.accent.r, w.accent.g, w.accent.b].map(|v| (v * 255.0) as u8));
             if self.picture.as_ref().is_none_or(|p| p.0 != is) {
-                let letters = (!is.1.is_empty()).then(|| letters(&is.1, (12.5 * s).round() as i32));
-                self.picture = Some((is.clone(), badge(is.0, letters.as_ref(), s, w.accent)));
+                let letters = (!is.2.is_empty()).then(|| letters(&is.2, (12.5 * s).round() as i32));
+                self.picture = Some((is.clone(), badge(is.0, is.1, letters.as_ref(), s, w.accent)));
                 self.shown = None;
             }
         }
@@ -710,7 +720,7 @@ impl Worker {
         let on = self.screens.iter().find(|m| (m.x..m.x + m.w).contains(&p.x) && (m.y..m.y + m.h).contains(&p.y));
         // It stays with the one that can be seen.
         let at = self.flight.as_ref().map(|f| f.glide.pose()).map_or((p.x as f32, p.y as f32), |p| (p.x, p.y));
-        self.tag.step(w, at, on.or(self.screens.first()))
+        self.tag.step(w, at, on.or(self.screens.first()), self.away.is_some())
     }
     fn flash(&mut self) -> bool {
         let (Some((e, since, at)), Some(w), Some(layer)) = (self.running, self.wear, &mut self.effect) else { return false };
@@ -775,6 +785,7 @@ fn work(from: Receiver<Cmd>) {
                         s.on = Default::default();
                     }
                 }
+                Cmd::Muted => {}
                 Cmd::Caps(on) => k.tag.caps = on,
                 Cmd::Language(short) => k.tag.word = Some((short, Instant::now())),
                 Cmd::Off(done) => {
@@ -785,6 +796,7 @@ fn work(from: Receiver<Cmd>) {
                 }
             }
         }
+        k.tag.muted = MUTED.load(SeqCst);
         if let Some(w) = k.wear {
             k.dress(w);
         }

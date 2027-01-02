@@ -376,6 +376,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "pointer.scroll",
             "pointer.shake",
             "pointer.badges",
+            "pointer.muted",
             "pointer.fades",
         ],
         Page::Bar => &[
@@ -653,6 +654,7 @@ fn pointer(l: &mut List) {
     }
     l.amount(tr("Size"), &format!("{}%", p.size), (p.size - Pointer::SIZE_MIN) / (Pointer::SIZE_MAX - Pointer::SIZE_MIN), Slide::PointerSize);
     l.toggle(tr("Caps Lock and language next to text"), "", p.badges, |c| c.pointer.badges ^= true);
+    l.toggle(tr("Muted microphone next to the pointer"), tr("While a program uses it"), p.muted, |c| c.pointer.muted ^= true);
     l.toggle(tr("Hide while a video plays"), tr("After three seconds without moving the mouse"), p.fades, |c| c.pointer.fades ^= true);
     l.section(tr("Motion"));
     if !l.ui.st.moves() {

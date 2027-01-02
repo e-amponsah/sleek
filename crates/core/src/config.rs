@@ -369,6 +369,8 @@ pub struct Pointer {
     pub shake: bool,
     /// Caps Lock and another language, next to the pointer over text.
     pub badges: bool,
+    /// A sign next to the pointer while a program uses a microphone that is muted.
+    pub muted: bool,
     /// Gone while a video plays and the mouse rests.
     pub fades: bool,
 }
@@ -405,6 +407,7 @@ impl Pointer {
             scroll: self.scroll && moves,
             shake: self.shake && moves,
             badges: self.badges,
+            muted: self.muted,
             fades: self.fades,
             moves,
             accent,
@@ -424,6 +427,7 @@ impl Default for Pointer {
             scroll: false,
             shake: true,
             badges: true,
+            muted: true,
             fades: true,
         }
     }

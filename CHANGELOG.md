@@ -9,12 +9,17 @@ those who use Smooth: what they will notice, in plain words.
 
 - With the mouse pointer of Sleek, a small badge next to text shows that Caps Lock is on, and for a moment which language the keyboard
   has changed to. It is under Settings → Mouse pointer.
+- While a program uses your microphone and it is muted in Windows, a small sign next to the pointer and on the bar says so. The button
+  for muting inside a program is its own, and nobody else is told of it.
+- Plug in your PC and the pill shows for a moment how full the battery is.
 - The pointer fades away when it rests on a video that plays, and is back as soon as you move the mouse. You can switch that off in the
   same place.
 
 ### Better
 
-- The battery has a new sign: one solid shape that is as full as your battery, with a clear bolt while it is plugged in.
+- The battery has a new sign: one solid shape that is as full as your battery, green with a bolt while it charges, yellow while it
+  saves power, and red from 20% down.
+- The quick settings are lower and lighter: round buttons with their names below, slimmer sliders, and less around the icons.
 - What is under way can be seen: the sign of Refresh turns while Wi-Fi networks are looked for, and a small ring goes round while a
   network, a Bluetooth device or a VPN connects, a drive is ejected, or a new version is looked for. Nothing turns when nothing is going
   on, or where animations are off.

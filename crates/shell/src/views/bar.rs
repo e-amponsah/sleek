@@ -423,31 +423,68 @@ pub fn loud(v: f32) -> char {
 }
 /// How wide the sign of the battery is, and how high.
 pub const BATTERY: (f32, f32) = (26.0, 13.0);
-/// A bolt, 8 wide and 11 high.
-const BOLT: [(f32, f32); 6] = [(5.2, 0.0), (0.4, 6.3), (3.5, 6.3), (2.8, 11.0), (7.6, 4.7), (4.5, 4.7)];
-/// The battery as one solid shape that is as full as it is, with a bolt on it while it is plugged in.
+/// A bolt around the middle, a little higher than the battery.
+const BOLT: [(f32, f32); 6] = [(1.5, -8.1), (-4.4, 1.0), (-0.9, 1.0), (-1.5, 8.1), (4.4, -1.0), (0.9, -1.0)];
+
+type Outline = Vec<(f32, f32)>;
+/// The same outline with soft corners.
+fn soft(o: &[(f32, f32)], by: f32) -> Outline {
+    let n = o.len();
+    let towards = |a: (f32, f32), b: (f32, f32)| {
+        let far = (b.0 - a.0).hypot(b.1 - a.1).max(0.01);
+        let d = (by / far).min(0.5);
+        (a.0 + (b.0 - a.0) * d, a.1 + (b.1 - a.1) * d)
+    };
+    let mut out = vec![];
+    for i in 0..n {
+        let (from, to) = (towards(o[i], o[(i + n - 1) % n]), towards(o[i], o[(i + 1) % n]));
+        for t in [0.0f32, 0.17, 0.33, 0.5, 0.67, 0.83, 1.0] {
+            let (a, b, c) = ((1.0 - t) * (1.0 - t), 2.0 * t * (1.0 - t), t * t);
+            out.push((a * from.0 + b * o[i].0 + c * to.0, a * from.1 + b * o[i].1 + c * to.1));
+        }
+    }
+    out
+}
+/// The same outline, which goes against the clock, `by` larger on every side.
+fn grown(o: &[(f32, f32)], by: f32) -> Outline {
+    let n = o.len();
+    let way = |i: usize| {
+        let (a, b) = (o[i % n], o[(i + 1) % n]);
+        let far = (b.0 - a.0).hypot(b.1 - a.1).max(0.01);
+        ((b.0 - a.0) / far, (b.1 - a.1) / far)
+    };
+    (0..n)
+        .map(|i| {
+            let (u, v) = (way(i + n - 1), way(i));
+            // To where the two sides meet once both have moved out.
+            let k = by / (1.0 + u.0 * v.0 + u.1 * v.1).max(0.05);
+            (o[i].0 - (u.1 + v.1) * k, o[i].1 + (u.0 + v.0) * k)
+        })
+        .collect()
+}
+/// The battery as one solid shape that is as full as it is. While it is plugged in a bolt stands in it, with a little air around.
 pub fn battery_sign(ui: &mut Ui, r: Rect, b: &smooth_platform::power::Battery, rest: Color) {
     let c = ui.c;
     let col = battery_color(b, &c, rest);
     let r = r.center(BATTERY.0, BATTERY.1);
     let body = rect(r.x, r.y, r.w - 3.0, r.h);
-    let ink = match c.edge {
-        Some(_) => c.solid,
-        None if c.dark => smooth_core::color::rgb(0x111114),
-        None => Color::WHITE,
-    };
+    let (w, h, to) = (body.w, body.h, |o: Outline| o.into_iter().map(|p| (p.0 + body.w / 2.0, p.1 + body.h / 2.0)).collect::<Outline>());
+    let mut shape = vec![soft(&[(0.0, 0.0), (0.0, h), (w, h), (w, 0.0)], 5.0)];
+    if b.plugged {
+        shape.push(to(grown(&BOLT, 1.5)));
+    }
     let mut empty = body;
     // So much at least that an empty one is still seen to be one.
     let full = empty.cut_left((body.w * b.percent.min(100) as f32 / 100.0).max(3.5));
-    for (part, back, bolt) in [(empty, col.alpha(0.3), col), (full, col, ink)] {
+    for (part, back) in [(empty, col.alpha(0.3)), (full, col)] {
         if part.w > 0.0 {
             ui.p.clip(part);
-            ui.p.fill(body, 4.0, back);
-            if b.plugged {
-                ui.p.contours(&[BOLT.to_vec()], body.center(8.0, 11.0), bolt);
-            }
+            ui.p.contours(&shape, body, back);
             ui.p.unclip();
         }
+    }
+    if b.plugged {
+        ui.p.contours(&[to(soft(&BOLT, 0.9))], body, rest);
     }
     let end = rect(body.right() + 1.0, body.cy() - 2.5, 2.0, 5.0);
     ui.p.fill(end, 1.0, if b.percent >= 97 { col } else { col.alpha(0.45) });
@@ -461,6 +498,8 @@ pub fn battery_color(b: &smooth_platform::power::Battery, c: &Palette, rest: Col
         c.warn
     } else if b.charging {
         c.good
+    } else if b.percent <= Status::LOW && !b.plugged {
+        c.bad
     } else {
         rest
     }
@@ -504,6 +543,7 @@ pub fn opens_quick(st: &State) -> bool {
 /// What they say, in words.
 pub fn status(st: &State) -> Vec<String> {
     let words = |s: &Symbol| match s {
+        Symbol::Microphone if st.sound.hushed => Some(pair(tr("Microphone"), tr("Muted"))),
         Symbol::Microphone => Some(tr("{} is listening").replace("{}", &st.app_name(st.in_use.microphone.first()?))),
         Symbol::Camera => Some(pair(tr("Camera in use"), st.app_name(st.in_use.camera.first()?))),
         Symbol::Network if st.net.flight => Some([tr("Airplane mode"), &st.net.name].join(" ").trim_end().to_string()),
@@ -716,6 +756,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                             f.gap(if matches!(shown[n - 1], Symbol::Microphone | Symbol::Camera) { 7.0 } else { 8.0 });
                         }
                         match (s, &st.battery) {
+                            (Symbol::Microphone, _) if st.sound.hushed => f.icon(g::MIC_OFF, 13.0, c.bad),
                             (Symbol::Microphone, _) => f.icon(g::MIC, 13.0, c.warn),
                             (Symbol::Camera, _) => f.icon(g::CAMERA, 13.0, c.good),
                             // Wi-Fi can stay on in airplane mode, and then nothing else would tell.
@@ -1560,11 +1601,11 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
         }
         Pill::Keyboard => {
             let Some(l) = st.keyboard.layout() else { return };
-            hint(f, ctx, g::KEYBOARD, &l.name, "", wide);
+            hint(f, st, ctx, g::KEYBOARD, &l.name, "", wide);
         }
         Pill::Hint => {
             let Some(Hint { glyph, what, how, .. }) = &st.hint else { return };
-            hint(f, ctx, *glyph, what, how, wide);
+            hint(f, st, ctx, *glyph, what, how, wide);
         }
         Pill::Next(start, title) => {
             let min = (start - st.now + 59) / 60;
@@ -1718,7 +1759,8 @@ fn lines(f: &mut Flow, time: &str, date: &str) {
 }
 
 /// What has changed, in the middle of the pill.
-fn hint(f: &mut Flow, ctx: Ctx, glyph: char, what: &str, how: &str, wide: f32) {
+#[allow(clippy::too_many_arguments)]
+fn hint(f: &mut Flow, st: &State, ctx: Ctx, glyph: char, what: &str, how: &str, wide: f32) {
     let c = f.c;
     let w = f.wide(what, 13.5, 600).min(230.0).ceil() + 1.0;
     let more = if how.is_empty() { 0.0 } else { 9.0 + f.wide(how, 12.5, 400).ceil() };
@@ -1726,7 +1768,10 @@ fn hint(f: &mut Flow, ctx: Ctx, glyph: char, what: &str, how: &str, wide: f32) {
     let w = w.min(spare(ctx, w, TITLE).max(wide - 63.0 - more));
     let side = ((wide - 63.0 - w - more) / 2.0).max(0.0);
     f.gap(16.0 + side);
-    f.icon(glyph, 16.0, c.dim);
+    match st.battery.filter(|_| glyph == g::BOLT) {
+        Some(b) => f.add(BATTERY.0, |ui, r| battery_sign(ui, r, &b, c.text)),
+        None => f.icon(glyph, 16.0, c.dim),
+    }
     f.gap(11.0);
     f.add(w, |ui, r| ui.passing(what, r, 13.5, 600, c.text, Passing::BRISK));
     if more > 0.0 {
@@ -2085,6 +2130,7 @@ mod tests {
         assert_eq!(look(62, true, true, false), c.good);
         assert_eq!(look(100, false, true, false), c.text, "full and plugged in all day is no news");
         assert_eq!(look(18, false, false, true), c.warn);
+        assert_eq!(look(18, false, false, false), c.bad);
         assert_eq!(look(8, false, false, true), c.bad, "nearly empty counts for more");
     }
     #[test]

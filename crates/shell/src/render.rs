@@ -175,10 +175,17 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.cfg.bar.backing = Backing::Always;
             return Some(vec![]);
         }
-        "bar-airplane" | "bar-charging" | "bar-saver" | "bar-low" => {
+        "bar-airplane" | "bar-muted" | "bar-plugged" | "bar-charging" | "bar-saver" | "bar-low" => {
             let b = st.battery.as_mut()?;
             match name {
                 "bar-airplane" => st.net.flight = true,
+                "bar-muted" => (st.in_use.microphone, st.sound.hushed) = (vec!["C:\\Teams.exe".into()], true),
+                "bar-plugged" => {
+                    (b.charging, b.plugged) = (true, true);
+                    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+                    st.hint = Some(Hint { glyph: g::BOLT, what: smooth_core::i18n::percent(b.percent), how: tr("Charging"), until });
+                    st.code = None;
+                }
                 "bar-charging" => (b.charging, b.plugged) = (true, true),
                 "bar-saver" => (b.percent, b.saver) = (18, true),
                 _ => b.percent = 8,
@@ -1055,6 +1062,7 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
     st.sound = os::audio::Sound {
         volume: 0.62,
         muted: false,
+        hushed: false,
         quiet: Some(false),
         device: "a".into(),
         devices: vec![dev("a", "Headphones", true), dev("b", "Desk speakers", false)],

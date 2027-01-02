@@ -316,6 +316,8 @@ pub struct App {
     pub switched: u32,
     /// Whether the audio thread keeps an eye on the microphones.
     microphones: bool,
+    /// Whether the tile for them is being looked at.
+    mic_tile: bool,
     /// What the network thread keeps an eye on.
     watched: net::Watch,
     timers: Vec<(Tick, Instant)>,
@@ -551,6 +553,7 @@ impl App {
             dirty: topic::ALL,
             switched: 0,
             microphones: false,
+            mic_tile: false,
             watched: Default::default(),
             timers: vec![],
             next_track: None,
@@ -1789,6 +1792,7 @@ impl App {
                     smooth_platform::indicator::volume_ends(s.volume <= 0.0 || s.volume >= 1.0);
                     st.sound = s;
                     self.dirty |= topic::SOUND;
+                    self.look_at_microphones();
                     // The first news only says how things are.
                     let there = std::mem::replace(&mut self.output, self.st.sound.device.clone());
                     if let Some(d) = self.st.sound.devices.iter().find(|d| !there.is_empty() && d.id != there && d.id == self.st.sound.device) {
@@ -1835,6 +1839,7 @@ impl App {
             Msg::InUse(v) => {
                 st.in_use = v;
                 self.dirty |= topic::PRIVACY;
+                self.look_at_microphones();
             }
             Msg::Xbox(on) => {
                 if self.xbox != on {
@@ -2226,7 +2231,7 @@ impl App {
             // A game gets nothing above it that Windows would have to put together with it.
             let moves = self.st.moves() && !self.game;
             let mut wear = self.st.cfg.pointer.wear(self.st.pal.dark, self.st.accent, moves);
-            wear.iter_mut().for_each(|w| w.badges &= !self.game);
+            wear.iter_mut().for_each(|w| (w.badges, w.muted) = (w.badges && !self.game, w.muted && !self.game));
             smooth_platform::pointer::wear(wear);
         }
     }
@@ -2866,6 +2871,9 @@ impl App {
         if b != before {
             self.st.battery = b;
             self.dirty |= topic::POWER;
+            if let Some(b) = b.filter(|b| b.plugged && before.is_some_and(|b| !b.plugged)) {
+                self.hint(g::BOLT, &smooth_core::i18n::percent(b.percent), crate::views::charging(&b));
+            }
         }
         power_source_changed(before, b)
     }
@@ -3002,14 +3010,21 @@ impl App {
     fn watch(&mut self, panel: Option<&What>) {
         let main = matches!(panel, Some(What::Quick(Quick::Main)));
         let has = |t| main && self.st.cfg.quick.tiles.contains(&t);
-        let microphones = has(Tile::Microphones);
+        self.mic_tile = has(Tile::Microphones);
         let net = net::Watch { hotspot: has(Tile::Hotspot), vpn: has(Tile::Vpn) || matches!(panel, Some(What::Quick(Quick::Vpn))) };
-        if std::mem::replace(&mut self.microphones, microphones) != microphones {
-            let _ = self.to.audio.send(audio::Cmd::WatchMicrophones(microphones));
-        }
+        self.look_at_microphones();
         if std::mem::replace(&mut self.watched, net) != net {
             let _ = self.to.net.send(net::Cmd::Watch(net));
         }
+    }
+    /// Whether they are muted is only of interest while the tile for that is seen, or a program uses one.
+    fn look_at_microphones(&mut self) {
+        let (used, p) = (!self.st.in_use.microphone.is_empty(), &self.st.cfg.pointer);
+        let on = self.mic_tile || used && (p.on && p.muted || self.st.cfg.status.shows(Symbol::Microphone));
+        if std::mem::replace(&mut self.microphones, on) != on {
+            let _ = self.to.audio.send(audio::Cmd::WatchMicrophones(on));
+        }
+        smooth_platform::pointer::muted(used && self.st.sound.hushed);
     }
     /// Have ready what a panel is going to show.
     fn prepare(&mut self, w: &What) {
@@ -3837,6 +3852,7 @@ impl App {
             self.st.notes_denied = false;
         }
         self.banners();
+        self.look_at_microphones();
         if was.bar.badges != now.bar.badges {
             if let Some(old) = self.to.badges.take() {
                 let _ = old.send(notify::Cmd::Stop);

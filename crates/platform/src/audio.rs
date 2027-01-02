@@ -33,6 +33,8 @@ pub struct Sound {
     pub muted: bool,
     /// Whether all microphones are muted; `None` when there is none, or nobody has asked yet.
     pub quiet: Option<bool>,
+    /// Whether the microphone that programs get is muted. Only known while the microphones are watched.
+    pub hushed: bool,
     /// Id of the output in use; empty when there is none.
     pub device: String,
     pub devices: Vec<Device>,
@@ -468,7 +470,15 @@ pub fn start(post: Post<Sound>) -> Sender<Cmd> {
                 }
             }
             let quiet = if listen { out(&muted()) } else { last.quiet };
-            let mut now = Sound { device: id, devices: devices(&e).unwrap_or_default(), quiet, stepped, ..Default::default() };
+            let hushed = listen && {
+                let all = muted();
+                let theirs = |role| {
+                    let id = e.GetDefaultAudioEndpoint(eCapture, role).and_then(|d| d.GetId()).map(take);
+                    id.is_ok_and(|id| all.iter().any(|m| m.0 == id && m.1))
+                };
+                theirs(eCommunications) && theirs(eConsole)
+            };
+            let mut now = Sound { hushed, device: id, devices: devices(&e).unwrap_or_default(), quiet, stepped, ..Default::default() };
             if let Some((_, v, _)) = &open {
                 now.volume = v.GetMasterVolumeLevelScalar().unwrap_or(0.0);
                 now.muted = v.GetMute().is_ok_and(|m| m.as_bool());

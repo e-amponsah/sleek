@@ -79,6 +79,8 @@ pub struct Wear {
     pub shake: bool,
     /// What is good to know while typing, next to the pointer over text.
     pub badges: bool,
+    /// That nobody can hear you.
+    pub muted: bool,
     /// Gone while a video plays and the mouse rests.
     pub fades: bool,
     /// Whether things may come and go softly.
@@ -96,26 +98,25 @@ pub struct Letters {
 }
 /// The sign of Caps Lock in a field of 10 by 12.
 const CAPS: [&str; 2] = ["M 5 0 L 10 5.4 L 7.2 5.4 L 7.2 8.4 L 2.8 8.4 L 2.8 5.4 L 0 5.4 L 5 0", "M 2.8 10 L 7.2 10 L 7.2 11.8 L 2.8 11.8 L 2.8 10"];
-/// The badge: the sign of Caps Lock, the letters of a language, or both. `s` is the size of things on the screen.
-pub fn badge(caps: bool, word: Option<&Letters>, s: f32, accent: Color) -> crate::glide::Cast {
+/// The sign of a muted microphone in the same field: what is filled, lines, and the stroke through all of it.
+const MIC: [&str; 4] = ["M 3.1 2.2 Q 3.1 0 5 0 Q 6.9 0 6.9 2.2 L 6.9 5 Q 6.9 7.2 5 7.2 Q 3.1 7.2 3.1 5 L 3.1 2.2", "M 1 5 Q 1 9 5 9 Q 9 9 9 5", "M 5 9 L 5 11.4", "M 0.4 0.6 L 9.6 11"];
+const MUTED: Color = Color { r: 1.0, g: 0.42, b: 0.40, a: 1.0 };
+/// The badge: a muted microphone, the sign of Caps Lock and the letters of a language, as many of them as there are to tell. `s` is
+/// the size of things on the screen.
+pub fn badge(muted: bool, caps: bool, word: Option<&Letters>, s: f32, accent: Color) -> crate::glide::Cast {
     let (pad, sign, gap, high) = (6.0 * s, 10.0 * s, 5.0 * s, (20.0 * s).round());
     let wide = word.map_or(0.0, |l| l.w as f32);
-    let inner = if caps { sign } else { 0.0 } + if caps && wide > 0.0 { gap } else { 0.0 } + wide;
+    let signs = (muted as u32 + caps as u32) as f32 * (sign + gap);
+    let inner = if wide > 0.0 { signs + wide } else { signs - gap };
     let w = (inner + 2.0 * pad).round().max(high);
     let left = ((w - inner) / 2.0).round();
     let (round, line) = (6.5 * s, s.max(1.0));
     let arrow: Vec<Part> = if caps { CAPS.iter().map(|d| Part::Area(path(d))).collect() } else { vec![] };
-    let at = (
-        (left
-            + if caps && wide > 0.0 {
-                sign + gap
-            } else if caps {
-                sign
-            } else {
-                0.0
-            }) as i32,
-        ((high - word.map_or(0.0, |l| l.h as f32)) / 2.0).round() as i32,
-    );
+    let mic = MIC.map(path);
+    let [body, cradle, stand, stroke] = mic;
+    let mic = [Part::Area(body), Part::Line(cradle, 1.2), Part::Line(stand, 1.2)];
+    let (around, stroke) = ([Part::Line(stroke.clone(), 3.4)], [Part::Line(stroke, 1.3)]);
+    let at = ((left + signs) as i32, ((high - word.map_or(0.0, |l| l.h as f32)) / 2.0).round() as i32);
     let (white, ground) = (rgb(0xffffff), rgb(0x1d1e24));
     let covers = |d: f32| (0.5 - d).clamp(0.0, 1.0);
     let (w, h) = (w as i32, high as i32);
@@ -130,7 +131,14 @@ pub fn badge(caps: bool, word: Option<&Letters>, s: f32, accent: Color) -> crate
         // It would be lost on something dark.
         over(&mut px4, white, 0.22 * covers(d) * (1.0 - covers(d + line)));
         if caps {
-            over(&mut px4, accent, covers(distance(&arrow, ((x - left) / s, (y - (high - 11.8 * s) / 2.0) / s)) * s));
+            let from = left + if muted { sign + gap } else { 0.0 };
+            over(&mut px4, accent, covers(distance(&arrow, ((x - from) / s, (y - (high - 11.8 * s) / 2.0) / s)) * s));
+        }
+        if muted {
+            let p = ((x - left) / s, (y - (high - 11.6 * s) / 2.0) / s);
+            // The stroke has air around it, or it would be one with the microphone.
+            let seen = covers(distance(&mic, p) * s) * (1.0 - covers(distance(&around, p) * s));
+            over(&mut px4, MUTED, seen.max(covers(distance(&stroke, p) * s)));
         }
         if let Some(l) = word {
             let (u, v) = (px - at.0, py - at.1);
@@ -520,9 +528,11 @@ mod tests {
     fn a_badge_has_room_for_all_it_says() {
         let word = Letters { w: 15, h: 12, cover: vec![255; 15 * 12] };
         for s in [1.0, 1.25, 1.5, 2.0, 3.0] {
-            let [caps, lang, both] = [(true, None), (false, Some(&word)), (true, Some(&word))].map(|(c, w)| badge(c, w, s, rgb(0xffb443)));
+            let [caps, lang, both, mic, all] =
+                [(false, true, None), (false, false, Some(&word)), (false, true, Some(&word)), (true, false, None), (true, true, Some(&word))].map(|(m, c, w)| badge(m, c, w, s, rgb(0xffb443)));
             assert!(caps.w < both.w && lang.w < both.w && caps.h == both.h, "{s}");
-            for c in [&caps, &lang, &both] {
+            assert!(mic.w == caps.w && all.w > both.w, "{s}");
+            for c in [&caps, &lang, &both, &mic, &all] {
                 assert_eq!(c.bgra.len(), (c.w * c.h * 4) as usize);
                 // Colours are multiplied by how much shows, and the corners are round.
                 assert!(c.bgra[3] < 60 && c.bgra.chunks(4).all(|p| p[..3].iter().all(|v| *v <= p[3])), "{s}");
