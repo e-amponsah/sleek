@@ -453,6 +453,7 @@ Shake to find it = Zatřesením ho najdete
 Caps Lock and language next to text = Caps Lock a jazyk vedle textu
 Muted microphone next to the pointer = Ztlumený mikrofon vedle ukazatele
 While a program uses it = Když ho používá nějaký program
+Muting one microphone mutes all = Ztlumení jednoho mikrofonu ztlumí všechny
 Hide while a video plays = Skrýt při přehrávání videa
 After three seconds without moving the mouse = Po třech sekundách bez pohybu myši
 Tint = Zabarvení

@@ -454,6 +454,7 @@ Shake to find it = เขย่าเพื่อค้นหา
 Caps Lock and language next to text = Caps Lock และภาษาข้างข้อความ
 Muted microphone next to the pointer = ไมโครโฟนที่ปิดเสียงข้างตัวชี้
 While a program uses it = ขณะที่มีโปรแกรมใช้งานอยู่
+Muting one microphone mutes all = ปิดเสียงไมโครโฟนตัวหนึ่งจะปิดทั้งหมด
 Hide while a video plays = ซ่อนขณะเล่นวิดีโอ
 After three seconds without moving the mouse = เมื่อไม่ขยับเมาส์นานสามวินาที
 Tint = ความเข้มสี

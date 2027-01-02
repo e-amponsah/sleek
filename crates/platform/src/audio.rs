@@ -58,8 +58,8 @@ pub enum Cmd {
     SessionMute(String, bool),
     /// Keep the per-app list fresh; only while someone is looking at it.
     Watch(bool),
-    /// The same for the microphones.
-    WatchMicrophones(bool),
+    /// The same for the microphones, and whether muting one of them mutes all.
+    WatchMicrophones(bool, bool),
     /// Mute every microphone, or let them hear again.
     MuteMicrophones(bool),
 }
@@ -369,6 +369,8 @@ pub fn start(post: Post<Sound>) -> Sender<Cmd> {
         let mut listen = false;
         let mut inputs: Vec<(String, IAudioEndpointVolume)> = vec![];
         let mut hush = Hush::default();
+        // How the microphones were left the last time.
+        let (mut together, mut before) = (false, vec![]);
         let mut next = Cmd::Refresh;
         // Taken from the queue, but not yet its turn.
         let mut kept = None;
@@ -453,7 +455,7 @@ pub fn start(post: Post<Sound>) -> Sender<Cmd> {
                     }
                 }
                 Cmd::Watch(w) => watch = *w,
-                Cmd::WatchMicrophones(w) => listen = *w,
+                Cmd::WatchMicrophones(w, t) => (listen, together) = (*w, *t),
                 _ => {}
             }
             let there = if listen { microphones(&e).unwrap_or_default() } else { vec![] };
@@ -469,12 +471,17 @@ pub fn start(post: Post<Sound>) -> Sender<Cmd> {
                 }
             }
             let muted = || -> Vec<(String, bool)> { inputs.iter().map(|(id, v)| (id.clone(), v.GetMute().is_ok_and(|m| m.as_bool()))).collect() };
-            if let Cmd::MuteMicrophones(mute) = &next {
-                let list = hush.set(&muted(), *mute);
+            let turn = match &next {
+                Cmd::MuteMicrophones(mute) => Some((*mute, hush.set(&muted(), *mute))),
+                _ if together => hush.follow(&before, &muted()),
+                _ => None,
+            };
+            if let Some((mute, list)) = turn {
                 for (_, v) in inputs.iter().filter(|m| list.contains(&m.0)) {
-                    let _ = v.SetMute(*mute, std::ptr::null());
+                    let _ = v.SetMute(mute, std::ptr::null());
                 }
             }
+            before = muted();
             let quiet = if listen { out(&muted()) } else { last.quiet };
             let hushed = muted().into_iter().filter(|m| m.1).map(|m| m.0).collect();
             let mut now = Sound { hushed, device: id, devices: devices(&e).unwrap_or_default(), quiet, stepped, ..Default::default() };

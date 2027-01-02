@@ -449,6 +449,7 @@ Shake to find it = ढूँढने के लिए हिलाएँ
 Caps Lock and language next to text = टेक्स्ट के पास Caps Lock और भाषा
 Muted microphone next to the pointer = पॉइंटर के पास म्यूट माइक्रोफ़ोन
 While a program uses it = जब कोई प्रोग्राम इसका इस्तेमाल कर रहा हो
+Muting one microphone mutes all = एक माइक्रोफ़ोन म्यूट करने पर सभी म्यूट हो जाते हैं
 Hide while a video plays = वीडियो चलते समय छिपाएँ
 After three seconds without moving the mouse = तीन सेकंड तक माउस न हिलाने पर
 Tint = रंगत

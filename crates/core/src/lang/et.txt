@@ -453,6 +453,7 @@ Shake to find it = Raputa, et see leida
 Caps Lock and language next to text = Caps Lock ja keel teksti kõrval
 Muted microphone next to the pointer = Vaigistatud mikrofon kursori kõrval
 While a program uses it = Kui mõni programm seda kasutab
+Muting one microphone mutes all = Ühe mikrofoni vaigistamine vaigistab kõik
 Hide while a video plays = Peida video esitamise ajal
 After three seconds without moving the mouse = Kui hiirt pole kolm sekundit liigutatud
 Tint = Toon

@@ -455,6 +455,7 @@ Shake to find it = Papurtykite, kad rastumėte
 Caps Lock and language next to text = Caps Lock ir kalba šalia teksto
 Muted microphone next to the pointer = Nutildytas mikrofonas šalia žymeklio
 While a program uses it = Kol jį naudoja programa
+Muting one microphone mutes all = Nutildžius vieną mikrofoną nutildomi visi
 Hide while a video plays = Slėpti, kol rodomas vaizdo įrašas
 After three seconds without moving the mouse = Po trijų sekundžių nejudinus pelės
 Tint = Atspalvis

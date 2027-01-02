@@ -33,6 +33,17 @@ impl Hush {
             back
         }
     }
+    /// The key of a keyboard often puts out only one. Somebody else has switched one since `before`: whether the others are to
+    /// be out now as well, and the ones to switch for that. What was out on its own before stays so.
+    pub fn follow(&mut self, before: &[(String, bool)], now: &[(String, bool)]) -> Option<(bool, Vec<String>)> {
+        let turned = |to: bool| now.iter().any(|n| n.1 == to && before.iter().any(|b| b.0 == n.0 && b.1 != to));
+        // When in doubt nobody is heard.
+        let quiet = turned(true);
+        if !quiet && (!turned(false) || self.0.is_empty() && out(before) != Some(true)) {
+            return None;
+        }
+        Some((quiet, self.set(now, quiet)))
+    }
 }
 
 /// Windows reports whether radios are enabled, the inverse of airplane mode.
@@ -93,6 +104,29 @@ mod tests {
         assert!(unheard(&cleaned, &out(&["built-in"])));
         assert!(!unheard(&cleaned, &out(&["noise-cancelling"])) && !unheard(&cleaned, &[]));
         assert!(unheard(&cleaned[1..], &out(&["noise-cancelling"])));
+    }
+    #[test]
+    fn a_key_that_mutes_one_microphone_mutes_all() {
+        let mut h = Hush::default();
+        let (on, one) = (all(&[("headset", false), ("built-in", false)]), all(&[("headset", true), ("built-in", false)]));
+        let both = all(&[("headset", true), ("built-in", true)]);
+        assert_eq!(h.follow(&on, &on), None);
+        assert_eq!(h.follow(&on, &one), Some((true, vec!["built-in".to_string()])));
+        assert_eq!(h.follow(&both, &both), None, "what we did ourselves is no news");
+        let back = all(&[("headset", false), ("built-in", true)]);
+        assert_eq!(h.follow(&both, &back), Some((false, vec!["built-in".to_string()])));
+        // Muted on its own before the key was pressed.
+        assert_eq!(h.follow(&back, &both), Some((true, vec![])));
+        let mut h = Hush::default();
+        let (was, pressed) = (all(&[("a", false), ("b", true), ("c", false)]), all(&[("a", true), ("b", true), ("c", false)]));
+        assert_eq!(h.follow(&was, &pressed), Some((true, vec!["c".to_string()])));
+        assert_eq!(h.follow(&all(&[("a", true), ("b", true), ("c", true)]), &all(&[("a", false), ("b", true), ("c", true)])), Some((false, vec!["c".to_string()])));
+        // All were out when we came, so the key means all of them.
+        assert_eq!(Hush::default().follow(&both, &back), Some((false, vec!["built-in".to_string()])));
+        // Only some were: nobody is heard who was not asked.
+        assert_eq!(Hush::default().follow(&pressed, &was), None);
+        // One that is plugged in or taken away is not switched.
+        assert_eq!(Hush::default().follow(&on[..1], &both[1..]), None);
     }
     #[test]
     fn unplugging_a_device_does_not_restore_devices_that_were_already_out() {

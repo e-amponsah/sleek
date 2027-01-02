@@ -455,6 +455,7 @@ Shake to find it = Stresite, da ga najdete
 Caps Lock and language next to text = Caps Lock in jezik ob besedilu
 Muted microphone next to the pointer = Utišan mikrofon ob kazalcu
 While a program uses it = Medtem ko ga uporablja program
+Muting one microphone mutes all = Utišanje enega mikrofona utiša vse
 Hide while a video plays = Skrij med predvajanjem videa
 After three seconds without moving the mouse = Po treh sekundah brez premikanja miške
 Tint = Odtenek

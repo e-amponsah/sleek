@@ -456,6 +456,7 @@ Shake to find it = Lắc để tìm
 Caps Lock and language next to text = Caps Lock và ngôn ngữ cạnh văn bản
 Muted microphone next to the pointer = Micrô đã tắt tiếng cạnh con trỏ
 While a program uses it = Khi có chương trình đang dùng
+Muting one microphone mutes all = Tắt tiếng một micrô sẽ tắt tất cả
 Hide while a video plays = Ẩn khi đang phát video
 After three seconds without moving the mouse = Sau ba giây không di chuyển chuột
 Tint = Sắc độ

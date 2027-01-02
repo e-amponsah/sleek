@@ -458,6 +458,7 @@ Shake to find it = هزّ الماوس للعثور عليه
 Caps Lock and language next to text = Caps Lock واللغة بجانب النص
 Muted microphone next to the pointer = الميكروفون المكتوم بجانب المؤشر
 While a program uses it = أثناء استخدام برنامج له
+Muting one microphone mutes all = كتم ميكروفون واحد يكتم الكل
 Hide while a video plays = إخفاؤه أثناء تشغيل فيديو
 After three seconds without moving the mouse = بعد ثلاث ثوانٍ دون تحريك الماوس
 Tint = الصبغة

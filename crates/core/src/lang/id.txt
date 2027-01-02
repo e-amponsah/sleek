@@ -452,6 +452,7 @@ Shake to find it = Goyangkan untuk menemukannya
 Caps Lock and language next to text = Caps Lock dan bahasa di samping teks
 Muted microphone next to the pointer = Mikrofon dibisukan di samping penunjuk
 While a program uses it = Saat sebuah program memakainya
+Muting one microphone mutes all = Membisukan satu mikrofon membisukan semuanya
 Hide while a video plays = Sembunyikan saat video diputar
 After three seconds without moving the mouse = Setelah tiga detik tanpa menggerakkan tetikus
 Tint = Rona

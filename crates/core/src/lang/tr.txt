@@ -453,6 +453,7 @@ Shake to find it = Bulmak için salla
 Caps Lock and language next to text = Metnin yanında Caps Lock ve dil
 Muted microphone next to the pointer = İmlecin yanında sessiz mikrofon
 While a program uses it = Bir program kullanırken
+Muting one microphone mutes all = Bir mikrofonu susturmak hepsini susturur
 Hide while a video plays = Video oynarken gizle
 After three seconds without moving the mouse = Fare üç saniye hareket etmezse
 Tint = Renk yoğunluğu

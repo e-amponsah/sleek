@@ -450,6 +450,7 @@ Shake to find it = Rázza meg, hogy megtalálja
 Caps Lock and language next to text = Caps Lock és nyelv a szöveg mellett
 Muted microphone next to the pointer = Elnémított mikrofon a mutató mellett
 While a program uses it = Amíg egy program használja
+Muting one microphone mutes all = Egy mikrofon elnémítása mindet elnémítja
 Hide while a video plays = Elrejtés videó lejátszása közben
 After three seconds without moving the mouse = Három másodperc után, ha az egér nem mozdul
 Tint = Árnyalat

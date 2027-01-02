@@ -11,6 +11,8 @@ those who use Smooth: what they will notice, in plain words.
   has changed to. It is under Settings → Mouse pointer.
 - While a program uses your microphone and it is muted in Windows, a small sign next to the pointer and on the bar says so. The button
   for muting inside a program is its own, and nobody else is told of it.
+- The mute key of a keyboard often mutes only one of several microphones. Sleek mutes the others with it, and lets them hear again with
+  it. It is under Settings → Quick settings.
 - Plug in your PC and the pill shows for a moment how full the battery is.
 - The pointer fades away when it rests on a video that plays, and is back as soon as you move the mouse. You can switch that off in the
   same place.

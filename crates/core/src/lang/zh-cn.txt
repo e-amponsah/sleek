@@ -452,6 +452,7 @@ Shake to find it = 晃动以找到它
 Caps Lock and language next to text = 在文本旁显示大写锁定和语言
 Muted microphone next to the pointer = 在指针旁显示麦克风已静音
 While a program uses it = 有程序正在使用麦克风时
+Muting one microphone mutes all = 将一个麦克风静音时全部静音
 Hide while a video plays = 播放视频时隐藏
 After three seconds without moving the mouse = 鼠标三秒未移动后
 Tint = 着色强度

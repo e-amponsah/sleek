@@ -453,6 +453,7 @@ Shake to find it = Κουνήστε για να τον βρείτε
 Caps Lock and language next to text = Caps Lock και γλώσσα δίπλα στο κείμενο
 Muted microphone next to the pointer = Μικρόφωνο σε σίγαση δίπλα στον δείκτη
 While a program uses it = Όσο το χρησιμοποιεί ένα πρόγραμμα
+Muting one microphone mutes all = Η σίγαση ενός μικροφώνου τα σιγεί όλα
 Hide while a video plays = Απόκρυψη όσο παίζει βίντεο
 After three seconds without moving the mouse = Μετά από τρία δευτερόλεπτα χωρίς κίνηση του ποντικιού
 Tint = Απόχρωση

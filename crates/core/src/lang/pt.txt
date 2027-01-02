@@ -458,6 +458,7 @@ Shake to find it = Agite para encontrá-lo
 Caps Lock and language next to text = Caps Lock e idioma ao lado do texto
 Muted microphone next to the pointer = Microfone mudo ao lado do ponteiro
 While a program uses it = Enquanto um programa o usa
+Muting one microphone mutes all = Silenciar um microfone silencia todos
 Hide while a video plays = Ocultar enquanto um vídeo é reproduzido
 After three seconds without moving the mouse = Após três segundos sem mover o mouse
 Tint = Tonalidade

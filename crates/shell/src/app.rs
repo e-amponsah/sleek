@@ -315,7 +315,7 @@ pub struct App {
     /// How many times something of the network was switched on or off.
     pub switched: u32,
     /// Whether the audio thread keeps an eye on the microphones.
-    microphones: bool,
+    microphones: (bool, bool),
     /// Whether the tile for them is being looked at.
     mic_tile: bool,
     /// What the network thread keeps an eye on.
@@ -552,7 +552,7 @@ impl App {
             shown: Shown::default(),
             dirty: topic::ALL,
             switched: 0,
-            microphones: false,
+            microphones: (false, false),
             mic_tile: false,
             watched: Default::default(),
             timers: vec![],
@@ -3017,12 +3017,14 @@ impl App {
             let _ = self.to.net.send(net::Cmd::Watch(net));
         }
     }
-    /// Whether they are muted is only of interest while the tile for that is seen, or a program uses one.
+    /// Whether they are muted is only of interest while the tile for that is seen, a program uses one, or all are to go along with one.
+    /// Nothing runs for it: Windows tells when one is switched.
     fn look_at_microphones(&mut self) {
         let (used, p) = (!self.st.in_use.microphone.is_empty(), &self.st.cfg.pointer);
-        let on = self.mic_tile || used && (p.on && p.muted || self.st.cfg.status.shows(Symbol::Microphone));
-        if std::mem::replace(&mut self.microphones, on) != on {
-            let _ = self.to.audio.send(audio::Cmd::WatchMicrophones(on));
+        let together = self.st.cfg.quick.together;
+        let on = together || self.mic_tile || used && (p.on && p.muted || self.st.cfg.status.shows(Symbol::Microphone));
+        if std::mem::replace(&mut self.microphones, (on, together)) != (on, together) {
+            let _ = self.to.audio.send(audio::Cmd::WatchMicrophones(on, together));
         }
         smooth_platform::pointer::muted(self.st.hushed());
     }

@@ -451,6 +451,7 @@ Shake to find it = Scuturați pentru a-l găsi
 Caps Lock and language next to text = Caps Lock și limba lângă text
 Muted microphone next to the pointer = Microfon oprit lângă indicator
 While a program uses it = Cât timp îl folosește un program
+Muting one microphone mutes all = Oprirea unui microfon le oprește pe toate
 Hide while a video plays = Ascunde cât timp rulează un videoclip
 After three seconds without moving the mouse = După trei secunde fără mișcarea mouse-ului
 Tint = Nuanță

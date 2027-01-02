@@ -450,6 +450,9 @@ for everybody. It is asked for only while gliding or an effect is on. At rest th
 
 The badge over text (`Tag`) has its window only while Caps Lock is on or a language was just changed. Many programs hide the pointer
 while somebody types, so a pointer that was over text and has not moved since still counts as being there. It never learns which keys are pressed.
+The sign of a muted microphone stands there as long as a program uses one that is muted. Windows has a default microphone for calls and one for all
+else, so the ones in use decide, not the defaults (`core/hush.rs`). One that exists only in software passes on what a real one hears, and does not
+count next to it. Keys on keyboards mute one of the defaults; the others follow it (`Hush::follow`). Windows reports each change, so nothing runs for this.
 
 ## Virtual desktops
 

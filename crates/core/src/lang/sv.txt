@@ -453,6 +453,7 @@ Shake to find it = Skaka för att hitta den
 Caps Lock and language next to text = Caps Lock och språk vid texten
 Muted microphone next to the pointer = Avstängd mikrofon vid pekaren
 While a program uses it = Medan ett program använder den
+Muting one microphone mutes all = När en mikrofon stängs av stängs alla av
 Hide while a video plays = Dölj medan en video spelas
 After three seconds without moving the mouse = Efter tre sekunder utan att musen rörs
 Tint = Ton

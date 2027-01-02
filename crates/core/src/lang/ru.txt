@@ -454,6 +454,7 @@ Shake to find it = Потрясите, чтобы найти
 Caps Lock and language next to text = Caps Lock и язык рядом с текстом
 Muted microphone next to the pointer = Отключённый микрофон рядом с указателем
 While a program uses it = Пока его использует программа
+Muting one microphone mutes all = Отключение одного микрофона отключает все
 Hide while a video plays = Скрывать при просмотре видео
 After three seconds without moving the mouse = Через три секунды без движения мыши
 Tint = Оттенок
