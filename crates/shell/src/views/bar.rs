@@ -124,6 +124,11 @@ pub fn pill_width(st: &State, sh: &Shared, ctx: Ctx) -> f32 {
     pill(&mut f, st, ctx);
     f.x.ceil()
 }
+/// How wide the song is where there is room enough, which its keys go by. With the width it has on a full bar the keys
+/// would seem to need less than the song: islands that had to go come back, and the pill moves away from the pointer.
+pub fn song_width(st: &State, sh: &Shared, ctx: Ctx) -> f32 {
+    pill_width(st, sh, Ctx { less: 0.0, tight: false, ..ctx })
+}
 pub fn pill_height(st: &State, monitor: isize) -> f32 {
     match st.pill(monitor) {
         Pill::Toast => 62.0,
@@ -1200,6 +1205,8 @@ pub fn shot_place(st: &State) -> Option<Rect> {
 /// How wide a key of the music is, and what is before the title.
 const KEY: f32 = 30.0;
 const COVER: f32 = 48.0;
+/// All that the pill of a song holds besides its title: the cover, the wave and the air between them.
+const AROUND: f32 = COVER + 14.0 + 26.0 + 16.0;
 
 fn song(ui: &mut Ui, t: &smooth_platform::media::Track, r: Rect) {
     let c = ui.c;
@@ -1369,7 +1376,8 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
                 return;
             };
             // The keys take the place of the wave, and what else they need from the title. If too little is left of that, all of it.
-            let width = spare(ctx, keys.width, COVER + 8.0 + 3.0 * KEY);
+            // On a full bar they get as short as the song, and no shorter, or the other islands would move.
+            let width = spare(ctx, keys.width, AROUND + TITLE);
             let room = width - COVER;
             let left = room - 3.0 * KEY - 14.0;
             let step = if left >= 84.0 {

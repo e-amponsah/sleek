@@ -8,32 +8,38 @@ use smooth_core::i18n::tr;
 use smooth_core::start::Tile;
 use smooth_core::{rect, Rect};
 
-const PAD: f32 = 18.0;
-const TILE: f32 = 92.0;
-const COLUMN: f32 = 604.0 / 6.0;
-pub const ICON_SIZE: f32 = 40.0;
-pub const FOLDER_RADIUS: f32 = 11.5;
-const HEADER: f32 = 30.0;
+const PAD: f32 = 16.0;
+/// The field to search in, and the line with the name and the buttons.
+const FIELD: f32 = 42.0;
+const FOOT: f32 = 36.0;
+const GAP: f32 = 10.0;
+const TILE: f32 = 78.0;
+const COLUMN: f32 = 84.0;
+pub const ICON_SIZE: f32 = 34.0;
+pub const FOLDER_RADIUS: f32 = 10.0;
+const HEADER: f32 = 28.0;
 const FOLDER_COLS: usize = 4;
 pub const ROWS: usize = 7;
-const ROW: f32 = 50.0;
+const ROW: f32 = 44.0;
 /// The card next to the results: its picture, names and button, and a line for everything else that can be done.
 const CARD: f32 = 198.0;
 const LINE: f32 = 34.0;
 /// What stands above the recent files and all apps.
-const HEADING: f32 = 34.0;
-const FILE: f32 = 48.0;
+const HEADING: f32 = 30.0;
+const FILE: f32 = 40.0;
+/// So many recent files at most.
+const FILES: usize = 4;
 /// All apps as a list: a letter, and an app or a folder.
-const LETTER: f32 = 30.0;
-const APP: f32 = 42.0;
+const LETTER: f32 = 28.0;
+const APP: f32 = 38.0;
 const AZ: &str = "A–Z";
 
 /// How many apps are next to each other, how many rows of pins there are before one has to scroll, and how many of all apps.
 fn shape(st: &State) -> (usize, usize, f32) {
     match st.cfg.search.start_size {
-        StartSize::Small => (5, 2, 1.4),
-        StartSize::Normal => (6, 3, 2.4),
-        StartSize::Large => (8, 4, 3.4),
+        StartSize::Small => (5, 1, 0.7),
+        StartSize::Normal => (6, 2, 1.4),
+        StartSize::Large => (8, 3, 2.4),
     }
 }
 /// How many pins are next to each other, in Start itself and in a folder.
@@ -107,7 +113,9 @@ fn list_height(st: &State) -> f32 {
 /// The first rows of pins, the recent files, and enough of all apps to see that there is more below.
 fn shown_height(st: &State) -> f32 {
     let (_, pins, apps) = shape(st);
-    pins_height(st, pins) + files_height(st) + if listed(st).is_empty() { 0.0 } else { HEADING + apps * TILE }
+    let shown = pins_height(st, pins) + files_height(st) + if listed(st).is_empty() { 0.0 } else { HEADING + apps * TILE };
+    // No empty room below a few apps.
+    shown.min(list_height(st))
 }
 
 pub fn size(st: &State, ctx: Ctx) -> (f32, f32) {
@@ -115,7 +123,7 @@ pub fn size(st: &State, ctx: Ctx) -> (f32, f32) {
         let list = (st.results.len().min(ROWS) as f32 * ROW).max(CARD + 3.0 * LINE);
         // Enough for any of them, so that it stays as it is while going through the list.
         let list = st.results.iter().take(ROWS).map(|h| CARD + h.more.len() as f32 * LINE).fold(list, f32::max);
-        return (800.0f32.min(ctx.w - 24.0), PAD + 48.0 + 12.0 + list + 12.0 + 20.0 + PAD);
+        return (680.0f32.min(ctx.w - 24.0), PAD + FIELD + GAP + list + 12.0 + 20.0 + PAD);
     }
     rest(st, ctx)
 }
@@ -124,7 +132,7 @@ fn rest(st: &State, ctx: Ctx) -> (f32, f32) {
     let w = 2.0 * PAD + shape(st).0 as f32 * COLUMN;
     // In the middle of the screen it leaves the bar alone.
     let room = ctx.h - if st.cfg.search.start_at == StartAt::Middle { (2.0 * crate::layout::strip(st)).max(120.0) } else { 24.0 };
-    (w.min(ctx.w - 24.0), (PAD + 48.0 + 12.0 + shown_height(st) + 10.0 + 40.0 + PAD).min(room))
+    (w.min(ctx.w - 24.0), (PAD + FIELD + GAP + shown_height(st) + 8.0 + FOOT + PAD).min(room))
 }
 /// Where it is in the middle of the screen. The field stays where it is when typing turns Start into search.
 pub fn middle(st: &State, ctx: Ctx, s: (f32, f32)) -> Rect {
@@ -135,13 +143,13 @@ pub fn middle(st: &State, ctx: Ctx, s: (f32, f32)) -> Rect {
 pub fn draw(ui: &mut Ui) {
     let (st, c) = (ui.st, ui.c);
     let mut a = ui.p.area().inset(PAD, PAD);
-    ui.field(a.cut_top(48.0), Field::Search, tr("Search apps, files and the web"), Some(g::SEARCH), 15.0);
-    a.cut_top(12.0);
+    ui.field(a.cut_top(FIELD), Field::Search, tr("Search apps, files and the web"), Some(g::SEARCH), 14.0);
+    a.cut_top(GAP);
     if searching(st) {
         return results(ui, a);
     }
-    let mut foot = a.cut_bottom(40.0);
-    a.cut_bottom(10.0);
+    let mut foot = a.cut_bottom(FOOT);
+    a.cut_bottom(8.0);
     ui.out.body = Some((a, list_height(st)));
 
     // From the right. The first one behind a menu, so that no single click turns the computer off.
@@ -154,27 +162,27 @@ pub fn draw(ui: &mut Ui) {
                 .map(|(gl, l, at)| (gl, l, Act::Url(at.into()))),
         );
     }
-    let me = foot.cut_left((foot.w - 40.0 * buttons.len() as f32).min(260.0));
-    let pic = rect(me.x, me.cy() - 15.0, 30.0, 30.0);
+    let me = foot.cut_left((foot.w - FOOT * buttons.len() as f32).min(260.0));
+    let pic = rect(me.x, me.cy() - 13.0, 26.0, 26.0);
     let name = Some(st.cfg.general.name.trim()).filter(|n| !n.is_empty()).unwrap_or(&st.user);
     match st.user_picture.as_ref().and_then(|p| st.icon(p)) {
-        Some(b) => ui.p.image(&b, pic, 15.0, 1.0),
+        Some(b) => ui.p.image(&b, pic, 13.0, 1.0),
         None => {
-            ui.p.fill(pic, 15.0, c.accent);
+            ui.p.fill(pic, 13.0, c.accent);
             let initial: String = name.chars().next().unwrap_or('S').to_uppercase().collect();
-            ui.center(&initial, pic, 13.5, 600, c.on_accent);
+            ui.center(&initial, pic, 12.5, 600, c.on_accent);
         }
     }
-    ui.text(name, rect(pic.right() + 10.0, me.y, me.w - 40.0, me.h), 13.0, 600, c.text);
+    ui.text(name, rect(pic.right() + 10.0, me.y, me.w - 36.0, me.h), 13.0, 600, c.text);
     ui.spot(me.inset(-4.0, 1.0), tr("Account settings"), 16.0, Act::Url("ms-settings:yourinfo".into()));
     for (gl, l, act) in buttons {
-        let b = foot.cut_right(40.0);
-        ui.icon_button(b.center(36.0, 36.0), gl, l, act).tip = Some(l.into());
+        let b = foot.cut_right(FOOT);
+        ui.icon_button(b.center(32.0, 32.0), gl, l, act).tip = Some(l.into());
     }
 }
 fn recent(st: &State) -> usize {
     if st.cfg.search.recent {
-        st.recent.len().min(6)
+        st.recent.len().min(FILES)
     } else {
         0
     }
@@ -186,18 +194,18 @@ fn app_icon(ui: &Ui, r: Rect, id: &str) {
 
 /// Centre incomplete rows and let a single row use slightly larger icons.
 fn miniature(r: Rect, count: usize, i: usize) -> Rect {
-    let size = if count <= 2 { 16.0 } else { 14.0 };
+    let size = if count <= 2 { 14.0 } else { 12.0 };
     let x = match (count, i) {
         (1, _) | (3, 2) => 0.0,
-        (_, 0 | 2) => -8.0,
-        _ => 8.0,
+        (_, 0 | 2) => -7.0,
+        _ => 7.0,
     };
     let y = if count <= 2 {
         0.0
     } else if i < 2 {
-        -8.0
+        -7.0
     } else {
-        8.0
+        7.0
     };
     r.center(size, size).offset(x, y)
 }
@@ -246,8 +254,8 @@ pub fn drag_icon(ui: &Ui, tile: &Tile) {
 pub fn folder_size(st: &State, ctx: Ctx) -> (f32, f32) {
     let count = st.start_folder().map_or(0, |f| f.apps.len());
     let rows = count.div_ceil(FOLDER_COLS).clamp(1, 3);
-    let height = 80.0 + TILE * rows as f32;
-    (436.0, height.min(size(st, ctx).1 - 32.0))
+    let height = 2.0 * PAD + 44.0 + TILE * rows as f32;
+    (2.0 * PAD + FOLDER_COLS as f32 * COLUMN, height.min(size(st, ctx).1 - 32.0))
 }
 
 pub fn folder(ui: &mut Ui) {
@@ -275,11 +283,11 @@ pub fn folder_body(ui: &mut Ui) {
 
 /// The icon inside the shortcut's clickable area, also the origin of a folder opening.
 pub fn tile_icon(spot: Rect) -> Rect {
-    rect(spot.cx() - ICON_SIZE / 2.0, spot.y + 12.0, ICON_SIZE, ICON_SIZE)
+    rect(spot.cx() - ICON_SIZE / 2.0, spot.y + 9.0, ICON_SIZE, ICON_SIZE)
 }
 
 fn tile_name(ui: &Ui, r: Rect, name: &str) {
-    ui.center(name, rect(r.x + 5.0, r.bottom() - 31.0, r.w - 10.0, 20.0), 12.0, 400, ui.c.text);
+    ui.center(name, rect(r.x + 2.0, r.bottom() - 29.0, r.w - 4.0, 20.0), 11.5, 400, ui.c.text);
 }
 
 /// Draw both the static tiles and their individual layers during a drag.
@@ -362,7 +370,7 @@ pub fn body(ui: &mut Ui) {
                 r = r.inset(2.0, 2.0);
                 ui.spot(r, name, 12.0, Act::Url(path.clone())).alt = Act::Open(What::Menu(Menu::File(path.clone())));
                 r.cut_left(8.0);
-                ui.picture(&IconRef::File(path.clone()), r.cut_left(28.0).center(26.0, 26.0));
+                ui.picture(&IconRef::File(path.clone()), r.cut_left(26.0).center(24.0, 24.0));
                 r.cut_left(10.0);
                 ui.text(name, r, 12.5, 400, c.text);
             }
@@ -464,8 +472,8 @@ fn results(ui: &mut Ui, mut a: Rect) {
         if h.sub.is_empty() {
             ui.text(&h.title, r, 13.5, 600, c.text);
         } else {
-            ui.text(&h.title, rect(r.x, r.y + 5.0, r.w, 20.0), 13.5, 600, c.text);
-            ui.text(&h.sub, rect(r.x, r.y + 24.0, r.w, 17.0), 11.5, 400, c.dim);
+            ui.text(&h.title, rect(r.x, r.y + 2.5, r.w, 20.0), 13.5, 600, c.text);
+            ui.text(&h.sub, rect(r.x, r.y + 20.5, r.w, 17.0), 11.5, 400, c.dim);
         }
     }
     let Some(h) = st.results.get(st.selected) else { return };

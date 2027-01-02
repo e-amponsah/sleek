@@ -10,7 +10,15 @@ those who use Smooth: what they will notice, in plain words.
 - With the mouse pointer of Sleek, a small badge next to text shows that Caps Lock is on, and for a moment which language the keyboard
   has changed to. It is under Settings → Mouse pointer.
 
+### Better
+
+- Start, search, the panel of the pill, the player and the calendar are smaller and tidier. Start shows the first of your pinned apps,
+  four recent files and the beginning of all apps; the rest is a scroll away. Settings → Start and search still has a larger Start.
+
 ### Fixed
+
+- On a full bar nothing flickers any more when you point at a song in the pill. Its buttons looked narrower than the song, so an island
+  that had no room came back and pushed the pill away from the pointer, over and over.
 
 Sleek has all the repairs of Smooth 0.7.2, more than 160 of them, most sent in by people who use it. Among them:
 

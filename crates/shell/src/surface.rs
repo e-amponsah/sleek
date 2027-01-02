@@ -791,8 +791,8 @@ impl Page {
                         // It stands on the edge of the screen; the mark turns around its middle. One can take the place of the other.
                         let ground = if s.draw.turns() { (0.5, 0.5) } else { edge.anchor() };
                         l.visual.SetCenterPoint(Vector3 { X: r.w * ground.0, Y: r.h * ground.1, Z: 0.0 })?;
-                        // A picture that came while Start is open does not lie on its side.
-                        let angle = if s.draw.turns() && self.turned { 90.0 } else { 0.0 };
+                        // A picture that came while Start is open has turned already.
+                        let angle = if self.turned { s.draw.turned() } else { 0.0 };
                         put(&l.visual, h!("RotationAngleInDegrees"), angle)?;
                     }
                     if fresh && s.magnify {
@@ -904,13 +904,13 @@ impl Page {
         }
         Ok(())
     }
-    /// The mark lies on its side while Start is open.
+    /// The mark has turned while Start is open.
     pub fn turn(&mut self, cx: &Cx, on: bool) -> Result<()> {
         if std::mem::replace(&mut self.turned, on) == on {
             return Ok(());
         }
-        match self.sprites.values().find(|l| l.sprite.draw.turns()).and_then(|l| l.pic.as_ref()) {
-            Some((_, l)) => go(&l.visual, h!("RotationAngleInDegrees"), None, if on { 90.0 } else { 0.0 }, cx.motion.panel(), Duration::ZERO),
+        match self.sprites.values().find(|l| l.sprite.draw.turns()).and_then(|l| Some((l.sprite.draw.turned(), l.pic.as_ref()?))) {
+            Some((angle, (_, l))) => go(&l.visual, h!("RotationAngleInDegrees"), None, if on { angle } else { 0.0 }, cx.motion.panel(), Duration::ZERO),
             None => Ok(()),
         }
     }

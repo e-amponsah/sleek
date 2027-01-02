@@ -8,16 +8,28 @@ use smooth_core::i18n::{capital, pair, tr, weekday_short};
 use smooth_core::stash::StashKind;
 use smooth_core::{rect, Rect};
 
-const W: f32 = 456.0;
-const PAD: f32 = 18.0;
-/// The list under the tabs, with three notifications in it, and with six.
-const LIST: f32 = 186.0;
-const LIST_MOST: f32 = 406.0;
+const W: f32 = 412.0;
+const PAD: f32 = 16.0;
+/// The greeting and the time, the song, the timer, and the switch above the list.
+const HEAD: f32 = 44.0;
+const MEDIA: f32 = 104.0;
+const TIMER: f32 = 46.0;
+const TABS: f32 = 32.0;
+/// The air between them.
+const GAP: f32 = 8.0;
+/// The list under the tabs, as it is for most, and with three notifications and a half in it.
+const LIST: f32 = 148.0;
+const LIST_MOST: f32 = 252.0;
+/// The words below the player.
+const WORDS: f32 = 186.0;
 /// Shorter than this a list is of no use.
 const SHORT: f32 = 120.0;
 /// A row in the list of the day, and how many of them show at once.
-const EVENT: f32 = 40.0;
-const EVENTS: usize = 4;
+const EVENT: f32 = 36.0;
+const EVENTS: usize = 3;
+/// A week, and the field for a new event.
+const WEEK: f32 = 36.0;
+const NEW: f32 = 36.0;
 
 fn tabs(st: &State) -> Vec<Tab> {
     let h = &st.cfg.home;
@@ -54,19 +66,19 @@ struct Parts {
 }
 impl Parts {
     fn height(&self, st: &State, weeks: usize) -> f32 {
-        let mut y = PAD + 50.0 + 12.0;
+        let mut y = PAD + HEAD + GAP;
         if self.media {
-            y += 116.0 + 10.0;
+            y += MEDIA + GAP;
         }
         if self.timer {
-            y += 52.0 + 10.0;
+            y += TIMER + GAP;
         }
         if let Some(list) = self.list {
             // A single list needs no switch above it.
-            y += if tabs(st).len() > 1 { 36.0 + 10.0 } else { 0.0 } + list + 10.0;
+            y += if tabs(st).len() > 1 { TABS + GAP } else { 0.0 } + list + GAP;
         }
         if st.cfg.home.calendar {
-            y += 34.0 + 22.0 + weeks as f32 * 40.0 + 8.0 + self.events as f32 * EVENT + 8.0 + 40.0 + PAD - 4.0;
+            y += 34.0 + 22.0 + weeks as f32 * WEEK + 6.0 + self.events as f32 * EVENT + 6.0 + NEW + PAD;
         }
         y
     }
@@ -109,12 +121,12 @@ pub fn size(st: &State, ctx: Ctx) -> (f32, f32) {
 }
 
 pub fn player_size(st: &State) -> (f32, f32) {
-    (W, PAD * 2.0 + 116.0 + if tab(st) == Some(Tab::Lyrics) { 10.0 + LIST } else { 0.0 })
+    (W, PAD * 2.0 + MEDIA + if tab(st) == Some(Tab::Lyrics) { GAP + WORDS } else { 0.0 })
 }
 pub fn draw_player(ui: &mut Ui) {
     let mut a = ui.p.area().inset(PAD, PAD);
-    media(ui, a.cut_top(116.0));
-    a.cut_top(10.0);
+    media(ui, a.cut_top(MEDIA));
+    a.cut_top(GAP);
     if tab(ui.st) == Some(Tab::Lyrics) {
         match rows(ui.st, Tab::Lyrics) {
             0 => no_words(ui, a),
@@ -133,10 +145,10 @@ pub fn draw(ui: &mut Ui) {
     let (st, c) = (ui.st, ui.c);
     let parts = parts(st, ui.ctx);
     let mut a = ui.p.area().inset(PAD, PAD);
-    let mut head = a.cut_top(50.0);
-    a.cut_top(12.0);
-    let set = head.cut_right(36.0);
-    ui.icon_button(set.center(34.0, 34.0), g::SETTINGS, tr("Settings"), Act::Open(What::Settings(Page::General)));
+    let mut head = a.cut_top(HEAD);
+    a.cut_top(GAP);
+    let set = head.cut_right(34.0);
+    ui.icon_button(set.center(32.0, 32.0), g::SETTINGS, tr("Settings"), Act::Open(What::Settings(Page::General)));
     if let Some(r) = st.update.newer() {
         let b = head.cut_right(36.0).center(30.0, 30.0);
         ui.chosen(b, 15.0, 0.18);
@@ -145,23 +157,23 @@ pub fn draw(ui: &mut Ui) {
         head.cut_right(8.0);
     }
     let time = st.clock(minutes(st.now));
-    let w = ui.p.measure(&time, 30.0, 600) + 6.0;
-    ui.right(&time, head.cut_right(w), 30.0, 600, c.text);
+    let w = ui.p.measure(&time, 26.0, 600) + 6.0;
+    ui.right(&time, head.cut_right(w), 26.0, 600, c.text);
     head.cut_right(10.0);
-    ui.text(&greeting(st), rect(head.x, head.y + 2.0, head.w, 26.0), 19.0, 600, c.text);
+    ui.text(&greeting(st), rect(head.x, head.y, head.w, 24.0), 17.0, 600, c.text);
     let mut date = capital(&st.long_date(st.today()));
     if let Some(d) = st.second(st.today()) {
         date += &format!(" · {}", d.full);
     }
-    ui.text(&date, rect(head.x, head.y + 28.0, head.w, 18.0), 12.5, 400, c.dim);
+    ui.text(&date, rect(head.x, head.y + 24.0, head.w, 18.0), 12.0, 400, c.dim);
 
     if parts.media {
-        media(ui, a.cut_top(116.0));
-        a.cut_top(10.0);
+        media(ui, a.cut_top(MEDIA));
+        a.cut_top(GAP);
     }
     if parts.timer {
-        timer(ui, a.cut_top(52.0));
-        a.cut_top(10.0);
+        timer(ui, a.cut_top(TIMER));
+        a.cut_top(GAP);
     }
     if let (Some(on), Some(height)) = (tab(st), parts.list) {
         if tabs(st).len() > 1 {
@@ -177,11 +189,11 @@ pub fn draw(ui: &mut Ui) {
                     (if n > 0 { format!("{name}  {n}") } else { name.to_string() }, t == on, Act::Tab(t))
                 })
                 .collect();
-            ui.segments(a.cut_top(36.0), &items);
-            a.cut_top(10.0);
+            ui.segments(a.cut_top(TABS), &items);
+            a.cut_top(GAP);
         }
         let mut list = a.cut_top(height);
-        a.cut_top(10.0);
+        a.cut_top(GAP);
         if on == Tab::Todo {
             ui.field(list.cut_bottom(36.0), Field::Todo, tr("Add a to-do"), Some(g::ADD), 13.0);
             list.cut_bottom(6.0);
@@ -226,13 +238,13 @@ pub fn draw(ui: &mut Ui) {
 /// one turns its leaves.
 const WEEKS: usize = 6;
 fn month_events(st: &State, ctx: Ctx) -> (usize, f32) {
-    let rest = PAD + 34.0 + 22.0 + WEEKS as f32 * 40.0 + 8.0 + 8.0 + 40.0 + PAD - 4.0;
+    let rest = PAD + 34.0 + 22.0 + WEEKS as f32 * WEEK + 6.0 + 6.0 + NEW + PAD;
     let most = ((crate::layout::room(st, ctx) - rest) / EVENT).max(1.0) as usize;
     let n = st.agenda(st.day).len().clamp(1, EVENTS).min(most);
     (n, rest + n as f32 * EVENT)
 }
 pub fn month_size(st: &State, ctx: Ctx) -> (f32, f32) {
-    (384.0, month_events(st, ctx).1)
+    (348.0, month_events(st, ctx).1)
 }
 /// The month on its own, for the clock.
 pub fn month(ui: &mut Ui) {
@@ -269,9 +281,9 @@ fn media(ui: &mut Ui, r: Rect) {
         Act::App(id) => Act::Playing(id),
         other => other,
     });
-    ui.wash(r, 18.0, tint, 0.07);
-    let mut a = r.inset(12.0, 12.0);
-    let cover = a.cut_left(92.0);
+    ui.wash(r, 16.0, tint, 0.07);
+    let mut a = r.inset(9.0, 9.0);
+    let cover = a.cut_left(a.h);
     match &st.cover {
         Some(k) => ui.p.image(&k.1, cover, 13.0, 1.0),
         None => {
@@ -283,8 +295,9 @@ fn media(ui: &mut Ui, r: Rect) {
         let s = ui.spot(cover, tr("Open"), 13.0, act.clone());
         s.detail = t.title.clone();
     }
-    a.cut_left(14.0);
-    let mut top = a.cut_top(40.0);
+    a.cut_left(12.0);
+    a.cut_right(3.0);
+    let mut top = a.cut_top(38.0);
     if t.sources > 1 {
         use smooth_platform::media::Cmd;
         // With a dot for each, one goes straight to the right one. A long row of them says nothing.
@@ -321,7 +334,7 @@ fn media(ui: &mut Ui, r: Rect) {
         let s = ui.spot(hit, tr("Open"), 8.0, act);
         s.detail = t.title.clone();
     }
-    let mut keys = a.cut_bottom(32.0);
+    let mut keys = a.cut_bottom(31.0);
     let now = t.now();
     if t.duration > 0.0 {
         // A song runs from left to right in every language.
@@ -413,7 +426,7 @@ pub(super) fn transport_keys(
 fn timer(ui: &mut Ui, r: Rect) {
     let (st, c) = (ui.st, ui.c);
     ui.card(r);
-    let mut a = r.inset(10.0, 9.0);
+    let mut a = r.inset(8.0, 7.0);
     if let Some(t) = &st.timer {
         let (time, full) = t.shown();
         let ring = a.cut_left(34.0);
@@ -433,7 +446,7 @@ fn timer(ui: &mut Ui, r: Rect) {
         return;
     }
     let label = format!("{} {}", tr("Focus"), st.cfg.home.focus_minutes);
-    let focus = a.cut_right((ui.p.measure(&label, 13.0, 600) + 40.0).max(118.0));
+    let focus = a.cut_right((ui.p.measure(&label, 13.0, 600) + 38.0).max(104.0));
     ui.button(focus, Some(g::FOCUS), &label, Kind::Primary, Act::Focus);
     a.cut_right(8.0);
     // A time that was typed can be started without Enter too, and has more room.
@@ -590,7 +603,7 @@ fn calendar(ui: &mut Ui, mut a: Rect, events: usize, fixed: Option<usize>) {
     let (st, c) = (ui.st, ui.c);
     let (whole, weeks) = (fixed.is_some() || st.month, fixed.unwrap_or_else(|| weeks(st)));
     let today = st.today();
-    ui.out.leaves = Some(rect(a.x, a.y, a.w, 34.0 + 22.0 + weeks as f32 * 40.0));
+    ui.out.leaves = Some(rect(a.x, a.y, a.w, 34.0 + 22.0 + weeks as f32 * WEEK));
     let mut head = a.cut_top(34.0);
     let step = |n: i64| Act::Day(st.leaf(n, whole));
     ui.icon_button(head.cut_right(30.0).center(28.0, 28.0), g::RIGHT, tr("Later"), step(1));
@@ -619,14 +632,14 @@ fn calendar(ui: &mut Ui, mut a: Rect, events: usize, fixed: Option<usize>) {
         ui.center(weekday_short(first.add(i as i64).weekday()).trim_end_matches('.'), r, 11.5, 400, c.faint);
     }
     for week in 0..weeks {
-        for (i, r) in a.cut_top(40.0).inset(0.0, 1.0).columns(7, 4.0).into_iter().enumerate() {
+        for (i, r) in a.cut_top(WEEK).inset(0.0, 1.0).columns(7, 4.0).into_iter().enumerate() {
             let d = first.add((week * 7 + i) as i64);
             let on = d == st.day;
-            let q = r.center(36.0, 36.0);
+            let q = r.center(32.0, 32.0);
             if on {
-                ui.p.fill(q, 12.0, c.accent);
+                ui.p.fill(q, 10.5, c.accent);
             } else if d == today {
-                ui.p.stroke(q, 12.0, 1.5, c.accent);
+                ui.p.stroke(q, 10.5, 1.5, c.accent);
             }
             let col = if on {
                 c.on_accent
@@ -641,7 +654,7 @@ fn calendar(ui: &mut Ui, mut a: Rect, events: usize, fixed: Option<usize>) {
             // The day of the second calendar goes between the two, so that the month needs no more room.
             if let Some(o) = st.second(d) {
                 number.y -= 4.5;
-                dots += 2.5;
+                dots += 3.0;
                 let color = if on || col == c.faint {
                     col
                 } else if o.marked(st.cfg.general.second_calendar) {
@@ -651,10 +664,10 @@ fn calendar(ui: &mut Ui, mut a: Rect, events: usize, fixed: Option<usize>) {
                 };
                 // The first of a month says which one it is.
                 let short = if o.first() && ui.p.measure(&o.title, 9.0, 400) <= r.w { &o.title } else { &o.number };
-                ui.center(short, rect(r.x, q.y + 18.0, r.w, 12.0), 9.0, 400, color);
+                ui.center(short, rect(r.x, q.y + 16.0, r.w, 12.0), 9.0, 400, color);
                 detail = o.full.clone();
             }
-            ui.center(&st.day_number(d), number, 13.5, 600, col);
+            ui.center(&st.day_number(d), number, 13.0, 600, col);
             let n = st.count(d, 3);
             for k in 0..n {
                 ui.p.circle(q.cx() + (k as f32 - (n as f32 - 1.0) / 2.0) * 5.0, dots, 1.7, if on { c.on_accent } else { c.accent });
@@ -664,15 +677,15 @@ fn calendar(ui: &mut Ui, mut a: Rect, events: usize, fixed: Option<usize>) {
             spot.detail = detail;
         }
     }
-    a.cut_top(8.0);
+    a.cut_top(6.0);
     let list = a.cut_top(events as f32 * EVENT);
     match st.agenda(st.day).len() {
         0 => ui.text(tr("Nothing planned"), list.inset(4.0, 0.0), 13.0, 400, c.dim),
         n => ui.out.day = Some((list, n as f32 * EVENT)),
     }
-    a.cut_top(8.0);
+    a.cut_top(6.0);
     let hint = if st.day == today { tr("Add to today: lunch 13:00") } else { tr("Add to this day: lunch 13:00") };
-    ui.field(a.cut_top(40.0), Field::Agenda, hint, Some(g::ADD), 13.0);
+    ui.field(a.cut_top(NEW), Field::Agenda, hint, Some(g::ADD), 13.0);
 }
 
 /// Where a row of the list of the day is.
@@ -804,14 +817,14 @@ mod tests {
         let list = |st: &State, h: f32| parts(st, screen(h)).list.unwrap();
         let few = size(&st, screen(1080.0)).1;
         assert_eq!(list(&st, 1080.0), LIST);
-        st.notes = notes(5);
-        let five = 5.0 * row_height(Tab::Notes) + 34.0;
-        assert_eq!((list(&st, 1080.0), size(&st, screen(1080.0)).1), (five, few + five - LIST));
+        st.notes = notes(3);
+        let three = 3.0 * row_height(Tab::Notes) + 34.0;
+        assert_eq!((list(&st, 1080.0), size(&st, screen(1080.0)).1), (three, few + three - LIST));
         st.tab = Tab::Notes;
-        assert_eq!(list(&st, 1080.0), five, "the tabs stay where they are, whichever is chosen");
+        assert_eq!(list(&st, 1080.0), three, "the tabs stay where they are, whichever is chosen");
         st.notes = notes(40);
         assert_eq!(list(&st, 1080.0), LIST_MOST);
-        assert_eq!(list(&st, 680.0), LIST, "a low screen keeps it as it was");
+        assert_eq!(list(&st, 650.0), LIST, "a low screen keeps it as it was");
     }
     #[test]
     fn every_event_of_a_full_day_can_be_reached() {
@@ -820,7 +833,7 @@ mod tests {
         st.own = (8..15).map(|h| smooth_core::store::OwnEvent { title: "Lunch".into(), start: st.day.at(h * 60), all_day: None }).collect();
         let ctx = screen(1080.0);
         let (list, total) = easel.draw(&st, ctx, size(&st, ctx), draw).day.unwrap();
-        assert_eq!((list.h, total), (4.0 * EVENT, 7.0 * EVENT));
+        assert_eq!((list.h, total), (EVENTS as f32 * EVENT, 7.0 * EVENT));
         let rows = easel.draw(&st, ctx, (list.w, total), day).spots;
         assert_eq!(rows.iter().filter(|s| matches!(s.act, Act::EventDelete(_))).count(), 7);
     }

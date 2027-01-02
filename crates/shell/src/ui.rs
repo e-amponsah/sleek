@@ -213,7 +213,15 @@ pub enum Drawn {
 impl Drawn {
     /// Whether it is the sign of Start, which turns while that is open.
     pub fn turns(&self) -> bool {
-        matches!(self, Drawn::Mark | Drawn::Squares)
+        self.turned() != 0.0
+    }
+    /// How far it turns. The two blocks go halfway round, so that they lie as before, and the squares look the same after a quarter.
+    pub fn turned(&self) -> f32 {
+        match self {
+            Drawn::Mark => 180.0,
+            Drawn::Squares => 90.0,
+            _ => 0.0,
+        }
     }
 }
 impl PartialEq for Drawn {

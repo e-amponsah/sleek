@@ -680,6 +680,22 @@ mod tests {
         }
     }
     #[test]
+    fn pointing_at_a_song_moves_nothing_on_a_bar_of_any_width() {
+        let sh = shared();
+        let lines: std::sync::Arc<[_]> = vec![smooth_core::lyrics::Line { at: 0.0, text: "la".into() }].into();
+        for (title, sings) in [("Up", false), ("A song with a name that is far too long for it", false), ("Up", true)] {
+            for w in (700..1940).step_by(7) {
+                let (mut ctx, mut st) = screen(w as f32, 1080.0);
+                spread(&mut st);
+                st.track = Some(smooth_platform::media::Track { title: title.into(), ..crate::state::tests::track("a", true) });
+                st.lyrics = sings.then(|| lines.clone());
+                let before = islands(&st, &sh, &mut ctx, None);
+                st.keys = Some(crate::state::Keys { monitor: 0, width: bar::song_width(&st, &sh, ctx), hold: false });
+                assert_eq!(islands(&st, &sh, &mut ctx, None), before, "{title} {sings} {w}");
+            }
+        }
+    }
+    #[test]
     fn what_is_clicked_stays_longer_than_what_is_read() {
         let sh = shared();
         let (mut ctx, mut st) = screen(850.0, 900.0);
