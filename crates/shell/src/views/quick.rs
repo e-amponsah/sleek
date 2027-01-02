@@ -556,11 +556,11 @@ fn main(ui: &mut Ui, mut a: Rect) {
         foot.cut_left(14.0);
     }
     if let Some(m) = st.in_use.microphone.first() {
-        let (glyph, col) = if st.sound.hushed { (g::MIC_OFF, c.bad) } else { (g::MIC, c.warn) };
+        let (glyph, col) = if st.hushed() { (g::MIC_OFF, c.bad) } else { (g::MIC, c.warn) };
         ui.p.icon(glyph, foot.cut_left(20.0), 14.0, col);
         foot.cut_left(6.0);
         let name = st.app_name(m);
-        let whole = if st.sound.hushed { pair(tr("Microphone"), tr("Muted")) } else { tr("{} is listening").replace("{}", &name) };
+        let whole = if st.hushed() { pair(tr("Microphone"), tr("Muted")) } else { tr("{} is listening").replace("{}", &name) };
         // Next to the battery there is often only room for the name.
         ui.text(if ui.p.measure(&whole, 12.5, 400) <= foot.w { &whole } else { &name }, foot, 12.5, 400, c.dim);
     }

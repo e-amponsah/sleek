@@ -421,10 +421,10 @@ pub fn loud(v: f32) -> char {
         _ => g::VOLUME[3],
     }
 }
-/// How wide the sign of the battery is, and how high.
-pub const BATTERY: (f32, f32) = (26.0, 13.0);
+/// How wide the sign of the battery is, and how high: as a solid shape it weighs more than the lines of its neighbours.
+pub const BATTERY: (f32, f32) = (22.0, 10.5);
 /// A bolt around the middle, a little higher than the battery.
-const BOLT: [(f32, f32); 6] = [(1.5, -8.1), (-4.4, 1.0), (-0.9, 1.0), (-1.5, 8.1), (4.4, -1.0), (0.9, -1.0)];
+const BOLT: [(f32, f32); 6] = [(1.3, -6.8), (-3.8, 0.85), (-0.8, 0.85), (-1.3, 6.8), (3.8, -0.85), (0.8, -0.85)];
 
 type Outline = Vec<(f32, f32)>;
 /// The same outline with soft corners.
@@ -469,13 +469,13 @@ pub fn battery_sign(ui: &mut Ui, r: Rect, b: &smooth_platform::power::Battery, r
     let r = r.center(BATTERY.0, BATTERY.1);
     let body = rect(r.x, r.y, r.w - 3.0, r.h);
     let (w, h, to) = (body.w, body.h, |o: Outline| o.into_iter().map(|p| (p.0 + body.w / 2.0, p.1 + body.h / 2.0)).collect::<Outline>());
-    let mut shape = vec![soft(&[(0.0, 0.0), (0.0, h), (w, h), (w, 0.0)], 5.0)];
+    let mut shape = vec![soft(&[(0.0, 0.0), (0.0, h), (w, h), (w, 0.0)], 4.2)];
     if b.plugged {
-        shape.push(to(grown(&BOLT, 1.5)));
+        shape.push(to(grown(&BOLT, 1.3)));
     }
     let mut empty = body;
     // So much at least that an empty one is still seen to be one.
-    let full = empty.cut_left((body.w * b.percent.min(100) as f32 / 100.0).max(3.5));
+    let full = empty.cut_left((body.w * b.percent.min(100) as f32 / 100.0).max(3.0));
     for (part, back) in [(empty, col.alpha(0.3)), (full, col)] {
         if part.w > 0.0 {
             ui.p.clip(part);
@@ -484,9 +484,9 @@ pub fn battery_sign(ui: &mut Ui, r: Rect, b: &smooth_platform::power::Battery, r
         }
     }
     if b.plugged {
-        ui.p.contours(&[to(soft(&BOLT, 0.9))], body, rest);
+        ui.p.contours(&[to(soft(&BOLT, 0.7))], body, rest);
     }
-    let end = rect(body.right() + 1.0, body.cy() - 2.5, 2.0, 5.0);
+    let end = rect(body.right() + 1.0, body.cy() - 2.0, 1.6, 4.0);
     ui.p.fill(end, 1.0, if b.percent >= 97 { col } else { col.alpha(0.45) });
 }
 
@@ -543,7 +543,7 @@ pub fn opens_quick(st: &State) -> bool {
 /// What they say, in words.
 pub fn status(st: &State) -> Vec<String> {
     let words = |s: &Symbol| match s {
-        Symbol::Microphone if st.sound.hushed => Some(pair(tr("Microphone"), tr("Muted"))),
+        Symbol::Microphone if st.hushed() => Some(pair(tr("Microphone"), tr("Muted"))),
         Symbol::Microphone => Some(tr("{} is listening").replace("{}", &st.app_name(st.in_use.microphone.first()?))),
         Symbol::Camera => Some(pair(tr("Camera in use"), st.app_name(st.in_use.camera.first()?))),
         Symbol::Network if st.net.flight => Some([tr("Airplane mode"), &st.net.name].join(" ").trim_end().to_string()),
@@ -756,7 +756,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                             f.gap(if matches!(shown[n - 1], Symbol::Microphone | Symbol::Camera) { 7.0 } else { 8.0 });
                         }
                         match (s, &st.battery) {
-                            (Symbol::Microphone, _) if st.sound.hushed => f.icon(g::MIC_OFF, 13.0, c.bad),
+                            (Symbol::Microphone, _) if st.hushed() => f.icon(g::MIC_OFF, 13.0, c.bad),
                             (Symbol::Microphone, _) => f.icon(g::MIC, 13.0, c.warn),
                             (Symbol::Camera, _) => f.icon(g::CAMERA, 13.0, c.good),
                             // Wi-Fi can stay on in airplane mode, and then nothing else would tell.

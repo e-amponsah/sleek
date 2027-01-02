@@ -14,6 +14,8 @@ use windows::Win32::System::Threading::*;
 pub struct InUse {
     /// Program paths or app ids.
     pub microphone: Vec<String>,
+    /// The ids of the microphones they use, and whether each is only made up by a program.
+    pub through: Vec<(String, bool)>,
     pub camera: Vec<String>,
 }
 const STORE: &str = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore";
@@ -127,6 +129,10 @@ impl Drop for Eyes {
     }
 }
 
+/// Windows' own parts are not worth an alert.
+fn ours(path: &str) -> bool {
+    !path.to_lowercase().contains("\\windows\\system32\\")
+}
 /// Reports now and on every change - sleeps in between.
 pub fn watch(post: Post<InUse>) {
     crate::util::thread("privacy", move || unsafe {
@@ -153,12 +159,14 @@ pub fn watch(post: Post<InUse>) {
                 now.camera = eyes.as_ref().map_or_else(|| using("webcam"), Eyes::watching);
             }
             if heard {
-                now.microphone = ears.as_mut().map(|e| e.recording()).unwrap_or_default();
+                let mut all = ears.as_mut().map(|e| e.recording()).unwrap_or_default();
+                all.retain(|(p, _)| ours(p));
+                (now.microphone, now.through) = all.into_iter().unzip();
+                now.microphone.dedup();
+                now.through.sort();
+                now.through.dedup();
             }
-            // Windows' own parts are not worth an alert.
-            for v in [&mut now.microphone, &mut now.camera] {
-                v.retain(|p| !p.to_lowercase().contains("\\windows\\system32\\"));
-            }
+            now.camera.retain(|p| ours(p));
             if now != last {
                 last = now.clone();
                 post(now.clone());

@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::time::Duration;
 use windows::core::*;
-use windows::Win32::Devices::Properties::DEVPKEY_Device_FriendlyName;
+use windows::Win32::Devices::Properties::{DEVPKEY_Device_EnumeratorName, DEVPKEY_Device_FriendlyName};
 use windows::Win32::Foundation::{E_ACCESSDENIED, PROPERTYKEY};
 use windows::Win32::Media::Audio::Endpoints::*;
 use windows::Win32::Media::Audio::*;
@@ -33,8 +33,8 @@ pub struct Sound {
     pub muted: bool,
     /// Whether all microphones are muted; `None` when there is none, or nobody has asked yet.
     pub quiet: Option<bool>,
-    /// Whether the microphone that programs get is muted. Only known while the microphones are watched.
-    pub hushed: bool,
+    /// The ids of the muted microphones. Only known while they are watched.
+    pub hushed: Vec<String>,
     /// Id of the output in use; empty when there is none.
     pub device: String,
     pub devices: Vec<Device>,
@@ -158,6 +158,11 @@ fn devices(e: &IMMDeviceEnumerator) -> Result<Vec<Device>> {
     }
 }
 
+/// Whether there is no device behind it, only a program.
+fn made_up(d: &IMMDevice) -> bool {
+    let key = PROPERTYKEY { fmtid: DEVPKEY_Device_EnumeratorName.fmtid, pid: DEVPKEY_Device_EnumeratorName.pid };
+    unsafe { d.OpenPropertyStore(STGM_READ).and_then(|p| p.GetValue(&key)) }.is_ok_and(|v| v.to_string().eq_ignore_ascii_case("ROOT"))
+}
 /// The microphones that are there. This does not listen to any of them.
 fn microphones(e: &IMMDeviceEnumerator) -> Result<Vec<(String, IMMDevice)>> {
     unsafe {
@@ -286,7 +291,8 @@ impl Ears {
         Ok(ears)
     }
     /// Register before reading so we don't miss any events.
-    pub fn recording(&mut self) -> Vec<String> {
+    /// Each program with the microphone it uses, and whether that one is only made up by a program.
+    pub fn recording(&mut self) -> Vec<(String, (String, bool))> {
         let (on_new, on_state): (IAudioSessionNotification, IAudioSessionEvents) = (self.listener.to_interface(), self.listener.to_interface());
         let mut out = vec![];
         unsafe {
@@ -316,7 +322,7 @@ impl Ears {
                 for (c, _, exe) in &list {
                     let _ = c.RegisterAudioSessionNotification(&on_state);
                     if !exe.is_empty() && c.GetState().is_ok_and(|s| s == AudioSessionStateActive) {
-                        out.push(exe.clone());
+                        out.push((exe.clone(), (id.clone(), made_up(&d))));
                     }
                 }
                 self.held.push((m, list));
@@ -470,14 +476,7 @@ pub fn start(post: Post<Sound>) -> Sender<Cmd> {
                 }
             }
             let quiet = if listen { out(&muted()) } else { last.quiet };
-            let hushed = listen && {
-                let all = muted();
-                let theirs = |role| {
-                    let id = e.GetDefaultAudioEndpoint(eCapture, role).and_then(|d| d.GetId()).map(take);
-                    id.is_ok_and(|id| all.iter().any(|m| m.0 == id && m.1))
-                };
-                theirs(eCommunications) && theirs(eConsole)
-            };
+            let hushed = muted().into_iter().filter(|m| m.1).map(|m| m.0).collect();
             let mut now = Sound { hushed, device: id, devices: devices(&e).unwrap_or_default(), quiet, stepped, ..Default::default() };
             if let Some((_, v, _)) = &open {
                 now.volume = v.GetMasterVolumeLevelScalar().unwrap_or(0.0);

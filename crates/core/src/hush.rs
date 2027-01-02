@@ -5,6 +5,13 @@ pub fn out(all: &[(String, bool)]) -> Option<bool> {
     (!all.is_empty()).then(|| all.iter().all(|x| x.1))
 }
 
+/// Whether nobody is heard through the microphones in `used`, which have a name and whether they are only made up by a program.
+/// Such a one passes on what a real one hears, so the real ones decide where there are any.
+pub fn unheard(used: &[(String, bool)], out: &[String]) -> bool {
+    let real = used.iter().any(|u| !u.1);
+    !used.is_empty() && used.iter().filter(|u| !(real && u.1)).all(|u| out.contains(&u.0))
+}
+
 /// The ones that we put out: those that were out before stay so.
 #[derive(Default)]
 pub struct Hush(Vec<String>);
@@ -71,6 +78,21 @@ mod tests {
         assert_eq!(out(&[]), None);
         assert_eq!(out(&all(&[("a", true), ("b", false)])), Some(false));
         assert_eq!(out(&all(&[("a", true), ("b", true)])), Some(true));
+    }
+    #[test]
+    fn only_the_microphones_in_use_decide_whether_one_is_heard() {
+        let out = |v: &[&str]| v.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        let (inner, both) = (all(&[("built-in", false)]), all(&[("built-in", false), ("headset", false)]));
+        assert!(unheard(&inner, &out(&["built-in"])), "whatever the headset says, which nobody uses");
+        assert!(!unheard(&inner, &out(&["headset"])));
+        assert!(!unheard(&both, &out(&["built-in"])), "one of them still hears");
+        assert!(unheard(&both, &out(&["built-in", "headset"])));
+        assert!(!unheard(&[], &out(&["built-in"])));
+        // One that takes the noise away sits between the program and the real one.
+        let cleaned = all(&[("built-in", false), ("noise-cancelling", true)]);
+        assert!(unheard(&cleaned, &out(&["built-in"])));
+        assert!(!unheard(&cleaned, &out(&["noise-cancelling"])) && !unheard(&cleaned, &[]));
+        assert!(unheard(&cleaned[1..], &out(&["noise-cancelling"])));
     }
     #[test]
     fn unplugging_a_device_does_not_restore_devices_that_were_already_out() {

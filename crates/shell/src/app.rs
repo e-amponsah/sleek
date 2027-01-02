@@ -3024,7 +3024,7 @@ impl App {
         if std::mem::replace(&mut self.microphones, on) != on {
             let _ = self.to.audio.send(audio::Cmd::WatchMicrophones(on));
         }
-        smooth_platform::pointer::muted(used && self.st.sound.hushed);
+        smooth_platform::pointer::muted(self.st.hushed());
     }
     /// Have ready what a panel is going to show.
     fn prepare(&mut self, w: &What) {

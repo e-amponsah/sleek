@@ -1177,6 +1177,10 @@ impl State {
         let apps: Vec<(&str, &str)> = self.apps.iter().map(|a| (a.id.as_str(), a.target.as_str())).collect();
         smooth_core::tasks::match_app("", &exe, &apps).map_or(exe, |i| self.apps[i].id.clone())
     }
+    /// Whether a program uses a microphone that is muted, no matter who muted it.
+    pub fn hushed(&self) -> bool {
+        smooth_core::hush::unheard(&self.in_use.through, &self.sound.hushed)
+    }
     pub fn app_name(&self, id: &str) -> String {
         if let Some(a) = self.app(id) {
             return a.name.clone();

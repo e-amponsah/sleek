@@ -179,7 +179,7 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             let b = st.battery.as_mut()?;
             match name {
                 "bar-airplane" => st.net.flight = true,
-                "bar-muted" => (st.in_use.microphone, st.sound.hushed) = (vec!["C:\\Teams.exe".into()], true),
+                "bar-muted" => (st.in_use.microphone, st.in_use.through, st.sound.hushed) = (vec!["C:\\Teams.exe".into()], vec![("a".into(), false)], vec!["a".into()]),
                 "bar-plugged" => {
                     (b.charging, b.plugged) = (true, true);
                     let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
@@ -1062,7 +1062,7 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
     st.sound = os::audio::Sound {
         volume: 0.62,
         muted: false,
-        hushed: false,
+        hushed: vec![],
         quiet: Some(false),
         device: "a".into(),
         devices: vec![dev("a", "Headphones", true), dev("b", "Desk speakers", false)],
